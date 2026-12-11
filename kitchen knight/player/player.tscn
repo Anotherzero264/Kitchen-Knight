@@ -1,0 +1,56 @@
+[gd_scene format=3 uid="uid://cu5ajop5ioe3m"]
+
+[ext_resource type="Script" uid="uid://c6pyl6w0dl3y" path="res://player/player.gd" id="1_oul6g"]
+[ext_resource type="Texture2D" uid="uid://bssxxgsrx7ad3" path="res://asset/character/major/main_01.png" id="2_rkbax"]
+[ext_resource type="Script" uid="uid://c023rs35cfim1" path="res://player/knife.gd" id="3_knife"]
+[ext_resource type="Texture2D" uid="uid://c8qh7mtnvj0ji" path="res://asset/weapon/knife_hand_default.png" id="4_knife"]
+
+[sub_resource type="Curve" id="Curve_rkbax"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15, 0.6), 0.0, 0.0, 0, 0, Vector2(0.35, -0.25), 0.0, 0.0, 0, 0, Vector2(0.5, 0), 0.0, 0.0, 0, 0, Vector2(0.65, 0.6), 0.0, 0.0, 0, 0, Vector2(0.85, -0.25), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 7
+
+[sub_resource type="Curve" id="Curve_foot_tilt"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.25, -1), 0.0, 0.0, 0, 0, Vector2(0.5, 0), 5.0, 5.0, 0, 0, Vector2(0.75, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_oul6g"]
+radius = 73.1642
+
+[node name="CharacterBody2D" type="CharacterBody2D" unique_id=1596822221]
+motion_mode = 1
+script = ExtResource("1_oul6g")
+jelly_curve = SubResource("Curve_rkbax")
+tilt_curve = SubResource("Curve_foot_tilt")
+tilt_degrees = 3.0
+jelly_cycle_seconds = 0.36
+jelly_strength = 0.1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=627390914]
+shape = SubResource("CircleShape2D_oul6g")
+
+[node name="FootPivot" type="Node2D" parent="." unique_id=951833133]
+position = Vector2(0, 88)
+
+[node name="Sprite2D" type="Sprite2D" parent="FootPivot" unique_id=787172315]
+position = Vector2(0, -111)
+texture = ExtResource("2_rkbax")
+
+[node name="Knife" type="Node2D" parent="." unique_id=1001427786]
+position = Vector2(0, 42)
+script = ExtResource("3_knife")
+recovery_seconds = 0.08
+swing_degrees = 140.0
+trail_radius = 250.0
+trail_width = 100.0
+trail_outer_color = Color(0.9098039, 0.40392157, 1, 0.7176471)
+trail_inner_color = Color(0.8039216, 0.57254905, 1, 0.70980394)
+
+[node name="Grip" type="Node2D" parent="Knife" unique_id=2105465071]
+
+[node name="KnifeSprite" type="Sprite2D" parent="Knife/Grip" unique_id=107889584]
+position = Vector2(50, 0)
+rotation = 1.5707963
+texture = ExtResource("4_knife")
+offset = Vector2(0, -97)
