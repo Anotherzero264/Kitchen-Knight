@@ -1,0 +1,12 @@
+[gd_scene format=3 uid="uid://byt7dfxdf0y0w"]
+
+[ext_resource type="Texture2D" uid="uid://wxltl12speph" path="res://asset/weapon/sauce_01_hand_default.png" id="1_har1f"]
+
+[node name="gun" type="Node2D" unique_id=560546609]
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1188806723]
+position = Vector2(-2, -117)
+texture = ExtResource("1_har1f")
+
+[node name="Marker2D" type="Marker2D" parent="." unique_id=904243515]
+position = Vector2(-1, -201)

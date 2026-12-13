@@ -2,21 +2,37 @@ extends CharacterBody2D
 
 @export var move_speed: float = 300.0
 
-@export_group("果冻效果")
-@export var jelly_curve: Curve
-@export var tilt_curve: Curve
-@export_range(0.0, 15.0, 0.5) var tilt_degrees: float = 4.0
-@export_range(0.1, 2.0, 0.01) var jelly_cycle_seconds: float = 0.35
-@export_range(0.0, 0.35, 0.01) var jelly_strength: float = 0.20
+const WalkWobble = preload("res://player/walk_wobble.gd")
+const Knife = preload("res://player/knife.gd")
+const KNIFE_SCENE := preload("res://weapon/knife.tscn")
 
-@onready var foot_pivot: Node2D = $FootPivot
+@onready var walk_wobble: WalkWobble = $WalkWobble
 @onready var sprite: Sprite2D = $FootPivot/Sprite2D
-@onready var rest_scale: Vector2 = sprite.scale
-@onready var rest_position: Vector2 = sprite.position
-@onready var knife: Node2D = $Knife
-@onready var knife_rest_position: Vector2 = knife.position
+@onready var weapon_point: Marker2D = $weapon_point
+@onready var knife: Knife = get_node_or_null("Knife") as Knife
+@onready var knife_rest_position: Vector2 = knife.position if knife != null else Vector2.ZERO
 
-var jelly_progress := 0.0
+
+func _ready() -> void:
+	if knife != null:
+		knife.swing_started.connect(walk_wobble.play_attack)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed(&"equip_knife") and not event.is_echo():
+		_equip_knife()
+		get_viewport().set_input_as_handled()
+
+
+func _equip_knife() -> void:
+	if is_instance_valid(knife):
+		return
+
+	knife = KNIFE_SCENE.instantiate() as Knife
+	knife.position = weapon_point.position
+	knife_rest_position = knife.position
+	knife.swing_started.connect(walk_wobble.play_attack)
+	add_child(knife)
 
 
 func _physics_process(delta: float) -> void:
@@ -30,31 +46,17 @@ func _physics_process(delta: float) -> void:
 	if absf(mouse_offset_x) > 2.0:
 		sprite.flip_h = mouse_offset_x > 0.0
 
-	_update_jelly(delta)
+	walk_wobble.update_motion(delta, get_real_velocity().length_squared() > 1.0)
 	_update_knife_bob()
 
 
-func _update_jelly(delta: float) -> void:
-	var moving := get_real_velocity().length_squared() > 1.0
-	if moving or jelly_progress > 0.0:
-		jelly_progress += delta / jelly_cycle_seconds
-		if jelly_progress >= 1.0:
-			jelly_progress = fposmod(jelly_progress, 1.0) if moving else 0.0
-
-	if jelly_curve != null:
-		var squash := jelly_curve.sample(jelly_progress) * jelly_strength
-		var stretch := Vector2(1.0 + squash, 1.0 - squash)
-		sprite.scale = rest_scale * stretch
-		sprite.position = rest_position * stretch
-
-	if tilt_curve != null:
-		foot_pivot.rotation_degrees = tilt_curve.sample(jelly_progress) * tilt_degrees
-
-
 func _update_knife_bob() -> void:
+	if not is_instance_valid(knife):
+		return
+
 	# Jelly Curve compresses at progress 0.15 and 0.65.
-	var half_cycle_progress := fposmod(jelly_progress, 0.5)
-	var seconds_after_squash := (half_cycle_progress - 0.15) * jelly_cycle_seconds
+	var half_cycle_progress := fposmod(walk_wobble.progress, 0.5)
+	var seconds_after_squash := (half_cycle_progress - 0.15) * walk_wobble.jelly_cycle_seconds
 
 	var delay_seconds := 0.03
 	var bounce_seconds := 0.08

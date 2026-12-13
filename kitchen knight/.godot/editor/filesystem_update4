@@ -1,3 +1,9 @@
 res://player/player.tscn
 res://player/knife.gd
 res://player/player.gd
+res://player/walk_wobble.gd
+res://enemy/slime.tscn
+res://main_scene/main_scenc.tscn
+res://enemy/slime.gd
+res://combat/attack_area.gd
+res://weapon/gun.tscn

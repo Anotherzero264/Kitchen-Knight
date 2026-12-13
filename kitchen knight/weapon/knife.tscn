@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" uid="uid://c023rs35cfim1" path="res://player/knife.gd" id="3_knife"]
+[ext_resource type="Texture2D" uid="uid://c8qh7mtnvj0ji" path="res://asset/weapon/knife_hand_default.png" id="4_knife"]
+[ext_resource type="Script" uid="uid://yk3qcwy4tf85" path="res://combat/attack_area.gd" id="6_attack_area"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="7_weapon_hit"]
+
+[sub_resource type="Resource" id="Resource_knife_hit"]
+script = ExtResource("7_weapon_hit")
+knockback_speed = 400.0
+
+[sub_resource type="RectangleShape2D" id="RectangleShape2D_xms8n"]
+size = Vector2(131, 40)
+
+[node name="Knife" type="Node2D" unique_id=1001427786]
+z_index = 20
+z_as_relative = false
+position = Vector2(0, 42)
+script = ExtResource("3_knife")
+recovery_seconds = 0.08
+hitstop_seconds = 0.12
+swing_degrees = 180.0
+trail_radius = 250.0
+trail_width = 200.0
+trail_outer_color = Color(0.9098039, 0.40392157, 1, 0.7176471)
+trail_inner_color = Color(0.8039216, 0.57254905, 1, 0.70980394)
+
+[node name="Grip" type="Node2D" parent="." unique_id=2105465071]
+
+[node name="KnifeSprite" type="Sprite2D" parent="Grip" unique_id=107889584]
+position = Vector2(50, 0)
+rotation = 1.5707963
+texture = ExtResource("4_knife")
+offset = Vector2(0, -97)
+
+[node name="Area2D" type="Area2D" parent="Grip" unique_id=1412705813]
+position = Vector2(179, -11)
+script = ExtResource("6_attack_area")
+hit_effect = SubResource("Resource_knife_hit")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Grip/Area2D" unique_id=1277009818]
+position = Vector2(23.5, 0)
+shape = SubResource("RectangleShape2D_xms8n")
