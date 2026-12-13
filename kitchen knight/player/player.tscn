@@ -2,7 +2,6 @@
 
 [ext_resource type="Script" uid="uid://c6pyl6w0dl3y" path="res://player/player.gd" id="1_oul6g"]
 [ext_resource type="Texture2D" uid="uid://bssxxgsrx7ad3" path="res://asset/character/major/main_01.png" id="2_rkbax"]
-[ext_resource type="Texture2D" uid="uid://wxltl12speph" path="res://asset/weapon/sauce_01_hand_default.png" id="4_yw30f"]
 [ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="5_walk_wobble"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_oul6g"]
@@ -55,12 +54,4 @@ hurt_curve = SubResource("Curve_hurt")
 death_compression_enabled = true
 
 [node name="weapon_point" type="Marker2D" parent="." unique_id=2124033480]
-visible = false
-position = Vector2(0, 56)
-
-[node name="gun" type="Node2D" parent="." unique_id=807854493]
-position = Vector2(0, 56)
-
-[node name="Sprite2D" type="Sprite2D" parent="gun" unique_id=1135933017]
-position = Vector2(-6, -116)
-texture = ExtResource("4_yw30f")
+position = Vector2(0, 35)

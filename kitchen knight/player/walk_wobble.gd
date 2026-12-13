@@ -83,8 +83,12 @@ func update_motion(delta: float, moving: bool) -> void:
 
 
 func play_attack(duration: float) -> void:
+	play_attack_with_offset(duration, attack_time_offset)
+
+
+func play_attack_with_offset(duration: float, time_offset: float) -> void:
 	attack_duration = maxf(duration, 0.001)
-	attack_remaining = maxf(0.0, attack_duration + attack_time_offset)
+	attack_remaining = maxf(0.0, attack_duration + time_offset)
 
 
 func play_hurt() -> void:

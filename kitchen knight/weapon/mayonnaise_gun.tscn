@@ -1,0 +1,21 @@
+[gd_scene format=3 uid="uid://cbd2huf1pm7wh"]
+
+[ext_resource type="PackedScene" uid="uid://byt7dfxdf0y0w" path="res://weapon/gun.tscn" id="1_base"]
+[ext_resource type="Texture2D" uid="uid://dgw26xah0gviy" path="res://asset/weapon/sauce_03_hand_default.png" id="2_bottle"]
+[ext_resource type="Texture2D" uid="uid://lqpaki7t3lvt" path="res://asset/weapon/sauce_03_hand.png" id="3_squeezed"]
+[ext_resource type="Texture2D" uid="uid://bbvqhb18tq3h3" path="res://asset/weapon/saucebullet_03.png" id="4_bullet"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="5_hit"]
+
+[sub_resource type="Resource" id="Resource_mayonnaise_hit"]
+script = ExtResource("5_hit")
+knockback_speed = 120.0
+slow_fraction = 0.5
+slow_seconds = 4.0
+
+[node name="MayonnaiseGun" unique_id=209660770 instance=ExtResource("1_base")]
+hit_effect = SubResource("Resource_mayonnaise_hit")
+bullet_texture = ExtResource("4_bullet")
+squeezed_texture = ExtResource("3_squeezed")
+
+[node name="Sprite2D" parent="." index="0" unique_id=1188806723]
+texture = ExtResource("2_bottle")
