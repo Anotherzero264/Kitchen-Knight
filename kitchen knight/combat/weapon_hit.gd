@@ -1,0 +1,21 @@
+extends Resource
+class_name WeaponHit
+
+@export_range(0, 100, 1) var damage: int = 1
+@export_range(0.0, 1200.0, 5.0) var knockback_speed: float = 250.0
+@export_range(0, 100, 1) var burn_damage_per_second: int = 0
+@export_range(0.0, 20.0, 0.1, "suffix:s") var burn_seconds: float = 0.0
+@export_range(0.0, 1.0, 0.01) var slow_fraction: float = 0.0
+@export_range(0.0, 20.0, 0.1, "suffix:s") var slow_seconds: float = 0.0
+
+
+func apply_to(target: Node2D, offset_from_attacker: Vector2) -> void:
+	if target.has_method(&"receive_weapon_hit"):
+		var knockback_velocity := offset_from_attacker.normalized() * knockback_speed
+		target.call(&"receive_weapon_hit", damage, knockback_velocity)
+		if (
+			(burn_seconds > 0.0 or slow_seconds > 0.0)
+			and is_instance_valid(target)
+			and target.has_method(&"receive_weapon_status")
+		):
+			target.call(&"receive_weapon_status", self)

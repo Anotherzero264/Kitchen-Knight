@@ -1,0 +1,28 @@
+[gd_scene format=3 uid="uid://clr2l3dwog03u"]
+
+[ext_resource type="Texture2D" uid="uid://dnv8hb8c66ghh" path="res://asset/weapon/saucebullet_01.png" id="1_8hw8y"]
+[ext_resource type="Script" uid="uid://yk3qcwy4tf85" path="res://combat/attack_area.gd" id="2_srq83"]
+[ext_resource type="Script" uid="uid://bocajqxdbxak5" path="res://combat/bullet.gd" id="3_bullet"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="4_t8qsy"]
+
+[sub_resource type="Resource" id="Resource_g1dw6"]
+script = ExtResource("4_t8qsy")
+knockback_speed = 1200.0
+metadata/_custom_type_script = "uid://0o0lkgkum618"
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_mokug"]
+radius = 19.0
+
+[node name="bullet" type="Node2D" unique_id=386789396]
+script = ExtResource("3_bullet")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=2026743073]
+position = Vector2(1, -47)
+texture = ExtResource("1_8hw8y")
+
+[node name="Area2D" type="Area2D" parent="." unique_id=1215653871]
+script = ExtResource("2_srq83")
+hit_effect = SubResource("Resource_g1dw6")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Area2D" unique_id=1046520010]
+shape = SubResource("CircleShape2D_mokug")

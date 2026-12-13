@@ -1,0 +1,62 @@
+[gd_scene format=3 uid="uid://v5dv1n168x07"]
+
+[ext_resource type="Script" uid="uid://o1yapbj3tnet" path="res://enemy/slime.gd" id="1_slime"]
+[ext_resource type="Texture2D" uid="uid://drcexwrurevfq" path="res://asset/character/enemy/slime_01.png" id="2_slime"]
+[ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="3_wobble"]
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_slime"]
+radius = 49.09175
+
+[sub_resource type="Curve" id="Curve_slime_jelly"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.14903846, 0.6), -0.20198835, 0.0, 0, 0, Vector2(0.16903846, 0.6), 0.0, 0.0, 0, 0, Vector2(0.35, -0.25), 0.0, 0.0, 0, 0, Vector2(0.5, 0), 0.0, 0.0, 0, 0, Vector2(0.6466347, 0.6), 0.0, 0.0, 0, 0, Vector2(0.6666347, 0.6), 0.0, 0.0, 0, 0, Vector2(0.85, -0.25), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 9
+
+[sub_resource type="Curve" id="Curve_slime_tilt"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.25, -1), 0.0, 0.0, 0, 0, Vector2(0.5, 0), 5.0, 5.0, 0, 0, Vector2(0.75, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[sub_resource type="Curve" id="Curve_slime_hurt"]
+_limits = [-28.18, 10.39, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15116279, -3.9112358), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="Curve_slime_death"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.12019232, -0.33333337), 0.0, 0.0, 0, 0, Vector2(0.24519232, -0.29885054), 2.5, 2.5, 0, 0, Vector2(0.40144232, 0.011494279), 1.0, 1.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
+point_count = 5
+
+[node name="Slime" type="CharacterBody2D" unique_id=1406594463 groups=["enemy"]]
+motion_mode = 1
+script = ExtResource("1_slime")
+move_speed = 260.0
+max_health = 10
+crawl_slow_multiplier = 0.5
+crawl_fast_multiplier = 2.0
+
+[node name="FootPivot" type="Node2D" parent="." unique_id=66100291]
+position = Vector2(0, 67)
+
+[node name="Sprite2D" type="Sprite2D" parent="FootPivot" unique_id=80214610]
+position = Vector2(0, -67)
+texture = ExtResource("2_slime")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1481882816]
+position = Vector2(0, 17)
+shape = SubResource("CircleShape2D_slime")
+
+[node name="WalkWobble" type="Node" parent="." unique_id=184469806 node_paths=PackedStringArray("foot_pivot", "sprite")]
+script = ExtResource("3_wobble")
+foot_pivot = NodePath("../FootPivot")
+sprite = NodePath("../FootPivot/Sprite2D")
+jelly_curve = SubResource("Curve_slime_jelly")
+tilt_curve = SubResource("Curve_slime_tilt")
+jelly_cycle_seconds = 1.5
+jelly_strength = 0.6
+hurt_curve = SubResource("Curve_slime_hurt")
+death_compression_enabled = true
+death_curve = SubResource("Curve_slime_death")
+death_seconds = 0.28
+death_strength = 0.95
+death_fade_start = 0.55

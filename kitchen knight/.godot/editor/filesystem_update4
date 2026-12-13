@@ -1,3 +1,17 @@
 res://player/player.tscn
 res://player/knife.gd
 res://player/player.gd
+res://player/walk_wobble.gd
+res://enemy/slime.tscn
+res://main_scene/main_scenc.tscn
+res://enemy/slime.gd
+res://combat/attack_area.gd
+res://weapon/gun.tscn
+res://combat/weapon_hit.gd
+res://weapon/knife.tscn
+res://combat/bullet.tscn
+res://weapon/gun.gd
+res://combat/bullet.gd
+res://weapon/mayonnaise_gun.tscn
+res://weapon/mustard_gun.tscn
+res://enemy/burger.tscn

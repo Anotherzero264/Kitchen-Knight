@@ -1,7 +1,19 @@
 [gd_scene format=3 uid="uid://btd07cu0dbr5l"]
 
 [ext_resource type="PackedScene" uid="uid://cu5ajop5ioe3m" path="res://player/player.tscn" id="1_3k5m6"]
+[ext_resource type="PackedScene" uid="uid://v5dv1n168x07" path="res://enemy/slime.tscn" id="4_slime"]
+[ext_resource type="PackedScene" uid="uid://c7acnhrsk1djv" path="res://enemy/burger.tscn" id="5_burger"]
 
 [node name="main_scene" type="Node2D" unique_id=2104575414]
+y_sort_enabled = true
 
 [node name="CharacterBody2D" parent="." unique_id=1596822221 instance=ExtResource("1_3k5m6")]
+
+[node name="Camera2D" type="Camera2D" parent="CharacterBody2D" unique_id=1829300690]
+zoom = Vector2(0.75, 0.75)
+
+[node name="Burrrger01" parent="." unique_id=997380400 instance=ExtResource("5_burger")]
+position = Vector2(-725, 134)
+
+[node name="Slime01" parent="." unique_id=1118904326 instance=ExtResource("4_slime")]
+position = Vector2(435, -305)
