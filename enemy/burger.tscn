@@ -91,12 +91,12 @@ radius = 137.09122
 [node name="Burger" type="CharacterBody2D" unique_id=1170470463 groups=["enemy"]]
 motion_mode = 1
 script = ExtResource("1_burger")
-fed_move_speed = 450.0
+fed_move_speed = 600.0
 food_hit_effect = SubResource("Resource_burger_food_hit")
 fed_scale_bonus = 0.2
 growth_seconds = 0.8
-move_speed_per_meal = 40.0
-move_speed = 180.0
+move_speed_per_meal = 60.0
+move_speed = 300.0
 max_health = 20
 crawl_slow_multiplier = 0.5
 crawl_fast_multiplier = 2.0

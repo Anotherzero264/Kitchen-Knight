@@ -28,6 +28,7 @@ radius = 73.1642
 [node name="CharacterBody2D" type="CharacterBody2D" unique_id=1596822221 groups=["player"]]
 motion_mode = 1
 script = ExtResource("1_oul6g")
+move_speed = 600.0
 max_health = 30
 
 [node name="FootPivot" type="Node2D" parent="." unique_id=951833133]

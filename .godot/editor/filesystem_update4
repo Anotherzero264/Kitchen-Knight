@@ -1,15 +1,5 @@
-res://enemy/burger.tscn
-res://enemy/burger.gd
-res://enemy/burger_bite_curve.tres
-res://player/player.tscn
 res://main_scene/main_scenc.tscn
-res://combat/attack_area.gd
-res://player/player.gd
+res://player/player.tscn
 res://enemy/slime.tscn
+res://enemy/burger.tscn
 res://enemy/mint_slime.tscn
-res://enemy/mint_slime.gd
-res://enemy/slime.gd
-res://weapon/knife.tscn
-res://player/walk_wobble.gd
-res://combat/weapon_hit.gd
-res://combat/weapon_status.gd
