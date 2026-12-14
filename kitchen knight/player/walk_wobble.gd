@@ -1,17 +1,26 @@
 extends Node
 
-enum Compression { WALK, ATTACK, HURT }
+enum Compression { WALK, FED_WALK, ATTACK, HURT }
 
 const MAX_WALK_SQUASH := 0.60
 
 @export_group("走路压缩")
 @export var foot_pivot: Node2D
-@export var sprite: Sprite2D
+@export var sprite: Node2D
 @export var jelly_curve: Curve
 @export var tilt_curve: Curve
 @export_range(0.0, 15.0, 0.5) var tilt_degrees := 3.0
 @export_range(0.1, 2.0, 0.01) var jelly_cycle_seconds := 0.36
 @export_range(0.0, MAX_WALK_SQUASH, 0.01) var jelly_strength := 0.10
+
+@export_group("进食后走路压缩")
+@export var fed_jelly_curve: Curve
+@export_range(0.1, 2.0, 0.01, "suffix:s") var fed_jelly_cycle_seconds := 0.45
+@export_range(0.0, MAX_WALK_SQUASH, 0.01) var fed_jelly_strength := 0.4
+
+@export_group("进食长大形变")
+@export var growth_curve: Curve
+@export_range(0.0, 0.4, 0.01) var growth_strength := 0.14
 
 @export_group("攻击压缩")
 @export var attack_curve: Curve
@@ -34,8 +43,10 @@ const MAX_WALK_SQUASH := 0.60
 @onready var rest_scale: Vector2 = sprite.scale
 @onready var rest_position: Vector2 = sprite.position
 @onready var rest_rotation: float = foot_pivot.rotation_degrees
+@onready var rest_pivot_scale: Vector2 = foot_pivot.scale
 
 var progress := 0.0
+var fed_walk_active := false
 var attack_remaining := 0.0
 var attack_duration := 0.0
 var hurt_remaining := 0.0
@@ -45,8 +56,9 @@ var transition_offset := 0.0
 
 
 func update_motion(delta: float, moving: bool) -> void:
+	var cycle_seconds := fed_jelly_cycle_seconds if fed_walk_active else jelly_cycle_seconds
 	if moving or progress > 0.0:
-		progress += delta / jelly_cycle_seconds
+		progress += delta / cycle_seconds
 		if progress >= 1.0:
 			progress = fposmod(progress, 1.0) if moving else 0.0
 
@@ -62,6 +74,9 @@ func update_motion(delta: float, moving: bool) -> void:
 		next_compression = Compression.ATTACK
 		var phase := clampf(1.0 - attack_remaining / attack_duration, 0.0, 1.0)
 		target = attack_curve.sample(phase) * attack_strength
+	elif fed_walk_active and fed_jelly_curve != null:
+		next_compression = Compression.FED_WALK
+		target = fed_jelly_curve.sample(progress) * fed_jelly_strength
 	elif jelly_curve != null:
 		target = jelly_curve.sample(progress) * jelly_strength
 
@@ -72,7 +87,8 @@ func update_motion(delta: float, moving: bool) -> void:
 		transition_offset = current_squash - target
 		compression = next_compression
 	transition_offset *= exp(-60.0 * delta)
-	var squash_limit := MAX_WALK_SQUASH if compression == Compression.WALK else 0.35
+	var walking := compression == Compression.WALK or compression == Compression.FED_WALK
+	var squash_limit := MAX_WALK_SQUASH if walking else 0.35
 	current_squash = clampf(target + transition_offset, -squash_limit, squash_limit)
 	var stretch := Vector2(1.0 + current_squash, 1.0 - current_squash)
 	sprite.scale = rest_scale * stretch
@@ -80,6 +96,13 @@ func update_motion(delta: float, moving: bool) -> void:
 
 	if tilt_curve != null:
 		foot_pivot.rotation_degrees = rest_rotation + tilt_curve.sample(progress) * tilt_degrees
+
+
+func apply_growth(phase: float) -> void:
+	var squash := 0.0
+	if growth_curve != null and phase < 1.0:
+		squash = clampf(growth_curve.sample(phase), -1.0, 1.0) * growth_strength
+	foot_pivot.scale = rest_pivot_scale * Vector2(1.0 + squash, 1.0 - squash)
 
 
 func play_attack(duration: float) -> void:

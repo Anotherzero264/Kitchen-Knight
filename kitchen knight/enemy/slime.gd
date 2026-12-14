@@ -13,14 +13,14 @@ const EnemySeparation = preload("res://enemy/enemy_separation.gd")
 @export_range(0.0, 3.0, 0.05) var separation_strength := 1.35
 
 @onready var player := get_tree().get_first_node_in_group(&"player") as Node2D
-@onready var sprite: Sprite2D = $FootPivot/Sprite2D
 @onready var walk_wobble: WalkWobble = $WalkWobble
+@onready var sprite: Node2D = walk_wobble.sprite
 @onready var health: int = max_health
 
 var knockback_velocity := Vector2.ZERO
-var knockback_initial_speed := 0.0
 var weapon_status := WeaponStatus.new()
 var was_moving := false
+var burger_bites := 0
 
 
 func _physics_process(delta: float) -> void:
@@ -30,16 +30,10 @@ func _physics_process(delta: float) -> void:
 		if health <= 0:
 			return
 
-	var chase_velocity := _get_chase_velocity()
-	velocity = chase_velocity
-
-	if not knockback_velocity.is_zero_approx():
-		var recovery := 1.0 - knockback_velocity.length() / knockback_initial_speed
-		var chase_weight := smoothstep(0.5, 1.0, recovery)
-		velocity = knockback_velocity.lerp(chase_velocity, chase_weight)
-		knockback_velocity = knockback_velocity.move_toward(
-			Vector2.ZERO, knockback_deceleration * delta
-		)
+	velocity = _get_chase_velocity() + knockback_velocity
+	knockback_velocity = knockback_velocity.move_toward(
+		Vector2.ZERO, knockback_deceleration * delta
+	)
 	move_and_slide()
 
 	var actual_velocity := get_real_velocity()
@@ -49,17 +43,17 @@ func _physics_process(delta: float) -> void:
 
 	walk_wobble.update_motion(delta, moving)
 	was_moving = moving
-	if is_instance_valid(player):
-		var offset_x := player.global_position.x - global_position.x
+	var target := _get_chase_target()
+	if is_instance_valid(target):
+		var offset_x := target.global_position.x - global_position.x
 		if absf(offset_x) > 2.0:
-			sprite.flip_h = offset_x < 0.0
+			sprite.set(&"flip_h", offset_x < 0.0)
 
 
 func _get_chase_velocity() -> Vector2:
-	if not is_instance_valid(player):
-		player = get_tree().get_first_node_in_group(&"player") as Node2D
-		if player == null:
-			return Vector2.ZERO
+	var target := _get_chase_target()
+	if not is_instance_valid(target):
+		return Vector2.ZERO
 
 	var compression := 0.0
 	if walk_wobble.jelly_curve != null:
@@ -70,10 +64,34 @@ func _get_chase_velocity() -> Vector2:
 	var speed_multiplier := lerpf(
 		crawl_slow_multiplier, crawl_fast_multiplier, compression
 	)
-	var chase_direction := global_position.direction_to(player.global_position)
+	var chase_direction := global_position.direction_to(target.global_position)
 	var separation := EnemySeparation.get_push(self, separation_radius)
 	var direction := (chase_direction + separation * separation_strength).limit_length(1.0)
-	return direction * move_speed * speed_multiplier * (1.0 - weapon_status.slow_fraction)
+	return direction * _get_move_speed() * speed_multiplier * (1.0 - weapon_status.slow_fraction)
+
+
+func _get_chase_target() -> Node2D:
+	if not is_instance_valid(player):
+		player = get_tree().get_first_node_in_group(&"player") as Node2D
+	return player
+
+
+func _get_move_speed() -> float:
+	return move_speed
+
+
+func take_burger_bite() -> bool:
+	if health <= 0 or not is_in_group(&"burger_food"):
+		return false
+
+	burger_bites += 1
+	if burger_bites < 2:
+		walk_wobble.play_hurt()
+		return false
+
+	health = 0
+	_play_death()
+	return true
 
 
 func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> void:
@@ -87,7 +105,6 @@ func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> void:
 
 	if not impulse_velocity.is_zero_approx():
 		knockback_velocity = impulse_velocity
-		knockback_initial_speed = impulse_velocity.length()
 	if damage > 0:
 		walk_wobble.play_hurt()
 

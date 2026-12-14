@@ -15,6 +15,10 @@ func apply(effect: WeaponHit) -> void:
 		burn_damage = maxi(burn_damage, effect.burn_damage_per_second)
 		burn_remaining = maxf(burn_remaining, effect.burn_seconds)
 
+	apply_slow(effect)
+
+
+func apply_slow(effect: WeaponHit) -> void:
 	if effect.slow_fraction > 0.0 and effect.slow_seconds > 0.0:
 		slow_fraction = maxf(slow_fraction, effect.slow_fraction)
 		slow_remaining = maxf(slow_remaining, effect.slow_seconds)

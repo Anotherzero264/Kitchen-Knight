@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://o1yapbj3tnet" path="res://enemy/slime.gd" id="1_slime"]
 [ext_resource type="Texture2D" uid="uid://drcexwrurevfq" path="res://asset/character/enemy/slime_01.png" id="2_slime"]
 [ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="3_wobble"]
+[ext_resource type="Script" uid="uid://b2uk2vi03svx8" path="res://combat/contact_attack_area.gd" id="4_contact"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="5_hit"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_slime"]
 radius = 49.09175
@@ -27,7 +29,14 @@ _limits = [-1.0, 1.0, 0.0, 1.0]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.12019232, -0.33333337), 0.0, 0.0, 0, 0, Vector2(0.24519232, -0.29885054), 2.5, 2.5, 0, 0, Vector2(0.40144232, 0.011494279), 1.0, 1.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 5
 
-[node name="Slime" type="CharacterBody2D" unique_id=1406594463 groups=["enemy"]]
+[sub_resource type="Resource" id="Resource_slime_contact_hit"]
+script = ExtResource("5_hit")
+knockback_speed = 600.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_slime_contact"]
+radius = 53.0
+
+[node name="Slime" type="CharacterBody2D" unique_id=1406594463 groups=["burger_food", "enemy"]]
 motion_mode = 1
 script = ExtResource("1_slime")
 move_speed = 260.0
@@ -60,3 +69,13 @@ death_curve = SubResource("Curve_slime_death")
 death_seconds = 0.28
 death_strength = 0.95
 death_fade_start = 0.55
+
+[node name="ContactAttackArea" type="Area2D" parent="." unique_id=1881484668]
+position = Vector2(0, 17)
+collision_layer = 0
+script = ExtResource("4_contact")
+hit_effect = SubResource("Resource_slime_contact_hit")
+target_group = &"player"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="ContactAttackArea" unique_id=794368236]
+shape = SubResource("CircleShape2D_slime_contact")

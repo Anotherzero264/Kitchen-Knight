@@ -1,8 +1,50 @@
 [gd_scene format=3 uid="uid://c7acnhrsk1djv"]
 
-[ext_resource type="Script" uid="uid://o1yapbj3tnet" path="res://enemy/slime.gd" id="1_slime"]
+[ext_resource type="Script" uid="uid://b0rc1q35atced" path="res://enemy/burger.gd" id="1_burger"]
 [ext_resource type="Texture2D" uid="uid://d34m5a28d642i" path="res://asset/character/enemy/burrrger_01.png" id="2_burger"]
 [ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="3_wobble"]
+[ext_resource type="Texture2D" uid="uid://c0haaul80m4j3" path="res://asset/character/enemy/burger/burger_0002.png" id="5_windup"]
+[ext_resource type="Texture2D" uid="uid://c3seigfppwdv0" path="res://asset/character/enemy/burger/burger_0003.png" id="6_open"]
+[ext_resource type="Texture2D" uid="uid://f4es7hxau6h" path="res://asset/character/enemy/burger/burger_0004.png" id="7_close"]
+[ext_resource type="Curve" uid="uid://dehnqdn10fhxk" path="res://enemy/burger_bite_curve.tres" id="8_0vjs5"]
+[ext_resource type="Texture2D" uid="uid://1rnapt22u2wm" path="res://asset/character/enemy/burger/burger_0005.png" id="8_bite"]
+[ext_resource type="Script" uid="uid://yk3qcwy4tf85" path="res://combat/attack_area.gd" id="9_bite_area"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="10_bite_hit"]
+
+[sub_resource type="Resource" id="Resource_burger_food_hit"]
+script = ExtResource("10_bite_hit")
+damage = 0
+knockback_speed = 0.0
+slow_fraction = 0.3
+slow_seconds = 4.0
+
+[sub_resource type="SpriteFrames" id="SpriteFrames_burger"]
+animations = [{
+"frames": [{
+"duration": 10.0,
+"texture": ExtResource("5_windup")
+}, {
+"duration": 12.0,
+"texture": ExtResource("6_open")
+}, {
+"duration": 5.0,
+"texture": ExtResource("7_close")
+}, {
+"duration": 15.0,
+"texture": ExtResource("8_bite")
+}],
+"loop": 0,
+"name": &"bite",
+"speed": 100.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": ExtResource("2_burger")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_burger"]
 radius = 99.08077
@@ -17,6 +59,16 @@ _limits = [-1.0, 1.0, 0.0, 1.0]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.25, -1), 0.0, 0.0, 0, 0, Vector2(0.5, 0), 5.0, 5.0, 0, 0, Vector2(0.75, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
 point_count = 5
 
+[sub_resource type="Curve" id="Curve_burger_fed_jelly"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.14903846, 0.6), -0.20198835, 0.0, 0, 0, Vector2(0.16903846, 0.6), 0.0, 0.0, 0, 0, Vector2(0.35, -0.25), 0.0, 0.0, 0, 0, Vector2(0.5, 0), 0.0, 0.0, 0, 0, Vector2(0.6466347, 0.6), 0.0, 0.0, 0, 0, Vector2(0.6666347, 0.6), 0.0, 0.0, 0, 0, Vector2(0.85, -0.25), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 9
+
+[sub_resource type="Curve" id="Curve_burger_growth"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.1, 0.7), 0.0, 0.0, 0, 0, Vector2(0.2, 0.7), 0.0, 0.0, 0, 0, Vector2(0.365, -0.72), 0.0, 0.0, 0, 0, Vector2(0.475, 0.38), 0.0, 0.0, 0, 0, Vector2(0.69, -1), 0.0, 0.0, 0, 0, Vector2(0.815, 0.36), 0.0, 0.0, 0, 0, Vector2(0.91, -0.13), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 9
+
 [sub_resource type="Curve" id="Curve_burger_hurt"]
 _limits = [-28.18, 10.39, 0.0, 1.0]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.15116279, -3.9112358), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
@@ -27,9 +79,23 @@ _limits = [-1.0, 1.0, 0.0, 1.0]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.12019232, -0.33333337), 0.0, 0.0, 0, 0, Vector2(0.24519232, -0.29885054), 2.5, 2.5, 0, 0, Vector2(0.40144232, 0.011494279), 1.0, 1.0, 0, 0, Vector2(1, 1), 0.0, 0.0, 0, 0]
 point_count = 5
 
+[sub_resource type="Resource" id="Resource_burger_bite_hit"]
+script = ExtResource("10_bite_hit")
+knockback_speed = 800.0
+slow_fraction = 0.3
+slow_seconds = 2.0
+
+[sub_resource type="CircleShape2D" id="CircleShape2D_yw30f"]
+radius = 137.09122
+
 [node name="Burger" type="CharacterBody2D" unique_id=1170470463 groups=["enemy"]]
 motion_mode = 1
-script = ExtResource("1_slime")
+script = ExtResource("1_burger")
+fed_move_speed = 450.0
+food_hit_effect = SubResource("Resource_burger_food_hit")
+fed_scale_bonus = 0.2
+growth_seconds = 0.8
+move_speed_per_meal = 40.0
 move_speed = 180.0
 max_health = 20
 crawl_slow_multiplier = 0.5
@@ -38,9 +104,12 @@ crawl_fast_multiplier = 2.0
 [node name="FootPivot" type="Node2D" parent="." unique_id=66100291]
 position = Vector2(0, 91)
 
-[node name="Sprite2D" type="Sprite2D" parent="FootPivot" unique_id=80214610]
-position = Vector2(0, -91)
-texture = ExtResource("2_burger")
+[node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="FootPivot" unique_id=80214610]
+position = Vector2(-1, -89)
+sprite_frames = SubResource("SpriteFrames_burger")
+animation = &"bite"
+frame = 3
+frame_progress = 1.0
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1481882816]
 shape = SubResource("CircleShape2D_burger")
@@ -48,15 +117,31 @@ shape = SubResource("CircleShape2D_burger")
 [node name="WalkWobble" type="Node" parent="." unique_id=184469806 node_paths=PackedStringArray("foot_pivot", "sprite")]
 script = ExtResource("3_wobble")
 foot_pivot = NodePath("../FootPivot")
-sprite = NodePath("../FootPivot/Sprite2D")
+sprite = NodePath("../FootPivot/AnimatedSprite2D")
 jelly_curve = SubResource("Curve_burger_jelly")
 tilt_curve = SubResource("Curve_burger_tilt")
 tilt_degrees = 8.0
 jelly_cycle_seconds = 0.7
 jelly_strength = 0.4
+fed_jelly_curve = SubResource("Curve_burger_fed_jelly")
+growth_curve = SubResource("Curve_burger_growth")
+growth_strength = 0.4
+attack_curve = ExtResource("8_0vjs5")
+attack_strength = 0.3
 hurt_curve = SubResource("Curve_burger_hurt")
 death_compression_enabled = true
 death_curve = SubResource("Curve_burger_death")
 death_seconds = 0.28
 death_strength = 0.95
 death_fade_start = 0.55
+
+[node name="BiteArea" type="Area2D" parent="." unique_id=1332590213]
+position = Vector2(100, -20)
+collision_layer = 0
+script = ExtResource("9_bite_area")
+hit_effect = SubResource("Resource_burger_bite_hit")
+target_group = &"player"
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="BiteArea" unique_id=410964273]
+position = Vector2(-100, 20)
+shape = SubResource("CircleShape2D_yw30f")

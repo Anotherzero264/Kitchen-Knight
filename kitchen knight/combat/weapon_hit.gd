@@ -12,7 +12,9 @@ class_name WeaponHit
 func apply_to(target: Node2D, offset_from_attacker: Vector2) -> void:
 	if target.has_method(&"receive_weapon_hit"):
 		var knockback_velocity := offset_from_attacker.normalized() * knockback_speed
-		target.call(&"receive_weapon_hit", damage, knockback_velocity)
+		var accepted: Variant = target.call(&"receive_weapon_hit", damage, knockback_velocity)
+		if accepted is bool and not accepted:
+			return
 		if (
 			(burn_seconds > 0.0 or slow_seconds > 0.0)
 			and is_instance_valid(target)

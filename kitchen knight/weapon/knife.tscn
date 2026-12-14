@@ -1,4 +1,4 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://3ix7c3gyml5r"]
 
 [ext_resource type="Script" uid="uid://c023rs35cfim1" path="res://player/knife.gd" id="3_knife"]
 [ext_resource type="Texture2D" uid="uid://c8qh7mtnvj0ji" path="res://asset/weapon/knife_hand_default.png" id="4_knife"]
@@ -17,7 +17,7 @@ z_index = 20
 z_as_relative = false
 position = Vector2(0, 42)
 script = ExtResource("3_knife")
-recovery_seconds = 0.08
+recovery_seconds = 0.2
 hitstop_seconds = 0.12
 swing_degrees = 180.0
 trail_radius = 250.0

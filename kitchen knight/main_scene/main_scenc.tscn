@@ -1,8 +1,8 @@
 [gd_scene format=3 uid="uid://btd07cu0dbr5l"]
 
 [ext_resource type="PackedScene" uid="uid://cu5ajop5ioe3m" path="res://player/player.tscn" id="1_3k5m6"]
-[ext_resource type="PackedScene" uid="uid://v5dv1n168x07" path="res://enemy/slime.tscn" id="4_slime"]
-[ext_resource type="PackedScene" uid="uid://c7acnhrsk1djv" path="res://enemy/burger.tscn" id="5_burger"]
+[ext_resource type="PackedScene" uid="uid://bl6lwbmxw8yl2" path="res://enemy/mint_slime.tscn" id="3_k268h"]
+[ext_resource type="Texture2D" uid="uid://dge8prq10xjbq" path="res://asset/weapon/bread_01.png" id="4_1gl4a"]
 
 [node name="main_scene" type="Node2D" unique_id=2104575414]
 y_sort_enabled = true
@@ -12,8 +12,125 @@ y_sort_enabled = true
 [node name="Camera2D" type="Camera2D" parent="CharacterBody2D" unique_id=1829300690]
 zoom = Vector2(0.75, 0.75)
 
-[node name="Burrrger01" parent="." unique_id=997380400 instance=ExtResource("5_burger")]
-position = Vector2(-725, 134)
+[node name="Bread01" type="Sprite2D" parent="." unique_id=71614620]
+position = Vector2(-1262, 663)
+texture = ExtResource("4_1gl4a")
 
-[node name="Slime01" parent="." unique_id=1118904326 instance=ExtResource("4_slime")]
-position = Vector2(435, -305)
+[node name="Bread01" type="Sprite2D" parent="Bread01" unique_id=146531470]
+position = Vector2(4, -131)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01" unique_id=2011748854]
+position = Vector2(6, -140)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01" unique_id=1727630295]
+position = Vector2(671, -875)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01" unique_id=628987960]
+position = Vector2(-3, -115)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=935415157]
+position = Vector2(3, -109)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=908255153]
+position = Vector2(527, 1680)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=790881339]
+position = Vector2(0, -115)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1213980736]
+position = Vector2(3, -115)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=75391890]
+position = Vector2(991, -589)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1851011894]
+position = Vector2(0, -118)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=902657992]
+position = Vector2(3, -118)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1120033701]
+position = Vector2(-2524, -771)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1248349419]
+position = Vector2(6, -102)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=2020378041]
+position = Vector2(8, -122)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=990253241]
+position = Vector2(2326, 112)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1012979961]
+position = Vector2(-17, -122)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=513918846]
+position = Vector2(4, -139)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1330701619]
+position = Vector2(346, 2564)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1198402921]
+position = Vector2(-9, -139)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=916249322]
+position = Vector2(810, -327)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=488584640]
+position = Vector2(0, -123)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=714852587]
+position = Vector2(4, -122)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1891729769]
+position = Vector2(-2795, 780)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1644276294]
+position = Vector2(0, -118)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1292753007]
+position = Vector2(-1521, -548)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1187107042]
+position = Vector2(8, -110)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1387850969]
+position = Vector2(4197, -1351)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=1498269999]
+position = Vector2(4, -122)
+texture = ExtResource("4_1gl4a")
+
+[node name="Bread01" type="Sprite2D" parent="Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01/Bread01" unique_id=582329794]
+position = Vector2(-9, -118)
+texture = ExtResource("4_1gl4a")
+
+[node name="MintSlime" parent="." unique_id=1406594463 instance=ExtResource("3_k268h")]
+position = Vector2(-631, 55)
