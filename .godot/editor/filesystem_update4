@@ -1,5 +1,10 @@
 res://main_scene/main_scenc.tscn
-res://player/player.tscn
-res://enemy/slime.tscn
-res://enemy/burger.tscn
-res://enemy/mint_slime.tscn
+res://main_scene/start_menu.tscn
+res://enemy/slime.gd
+res://player/player.gd
+res://combat/contact_attack_area.gd
+res://combat/attack_area.gd
+res://combat/weapon_hit.gd
+res://enemy/mint_slime.gd
+res://enemy/gumball_machine.gd
+res://main_scene/start_menu.gd

@@ -9,15 +9,17 @@ class_name WeaponHit
 @export_range(0.0, 20.0, 0.1, "suffix:s") var slow_seconds: float = 0.0
 
 
-func apply_to(target: Node2D, offset_from_attacker: Vector2) -> void:
+func apply_to(target: Node2D, offset_from_attacker: Vector2) -> bool:
 	if target.has_method(&"receive_weapon_hit"):
 		var knockback_velocity := offset_from_attacker.normalized() * knockback_speed
 		var accepted: Variant = target.call(&"receive_weapon_hit", damage, knockback_velocity)
 		if accepted is bool and not accepted:
-			return
+			return false
 		if (
 			(burn_seconds > 0.0 or slow_seconds > 0.0)
 			and is_instance_valid(target)
 			and target.has_method(&"receive_weapon_status")
 		):
 			target.call(&"receive_weapon_status", self)
+		return true
+	return false

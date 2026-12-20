@@ -1,11 +1,12 @@
 extends "res://combat/attack_area.gd"
 
 
-func _ready() -> void:
-	body_entered.connect(_on_body_entered)
+func _physics_process(_delta: float) -> void:
+	for body in get_overlapping_bodies():
+		_apply_contact_hit(body)
 
 
-func _on_body_entered(body: Node2D) -> void:
+func _apply_contact_hit(body: Node2D) -> void:
 	var source := get_parent() as Node2D
 	if source == null or not source.is_in_group(&"enemy"):
 		return
@@ -13,4 +14,5 @@ func _on_body_entered(body: Node2D) -> void:
 		return
 
 	var offset := body.global_position - source.global_position
-	hit_effect.apply_to(body, offset)
+	if hit_effect.apply_to(body, offset) and source.has_method(&"recoil_after_hit"):
+		source.call(&"recoil_after_hit", offset)

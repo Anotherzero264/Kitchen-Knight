@@ -1,13 +1,35 @@
 extends "res://enemy/slime.gd"
 
+const MotionBounce = preload("res://combat/motion_bounce.gd")
+
 @export_range(0.0, 1.0, 0.01) var dash_lock_threshold := 0.15
 @export_range(100.0, 10000.0, 100.0) var dash_deceleration := 5000.0
+@export_range(0.0, 1.0, 0.01) var dash_bounce_multiplier := 0.6
 
 var dash_velocity := Vector2.ZERO
 var dash_armed := true
+var restart_dash_cycle := false
+var current_dash_velocity := Vector2.ZERO
+
+
+func _physics_process(delta: float) -> void:
+	current_dash_velocity = Vector2.ZERO
+	super._physics_process(delta)
+	if health <= 0 or current_dash_velocity.is_zero_approx():
+		return
+
+	var reflected_velocity := MotionBounce.reflect_after_slide(self, dash_velocity)
+	if not reflected_velocity.is_equal_approx(dash_velocity):
+		dash_velocity = reflected_velocity * dash_bounce_multiplier
+		restart_dash_cycle = true
 
 
 func _get_chase_velocity() -> Vector2:
+	if restart_dash_cycle and dash_velocity.is_zero_approx():
+		walk_wobble.progress = 0.001
+		dash_armed = true
+		restart_dash_cycle = false
+
 	var curve := walk_wobble.jelly_curve
 	var above_threshold := (
 		curve != null and curve.sample(walk_wobble.progress) > dash_lock_threshold
@@ -18,6 +40,7 @@ func _get_chase_velocity() -> Vector2:
 
 	if not dash_velocity.is_zero_approx():
 		var current_velocity := dash_velocity
+		current_dash_velocity = current_velocity
 		dash_velocity = dash_velocity.move_toward(
 			Vector2.ZERO, dash_deceleration * get_physics_process_delta_time()
 		)
@@ -36,7 +59,26 @@ func _get_chase_velocity() -> Vector2:
 	var direction := global_position.direction_to(player.global_position)
 	var speed := move_speed * crawl_fast_multiplier * (1.0 - weapon_status.slow_fraction)
 	dash_velocity = direction * speed
+	current_dash_velocity = dash_velocity
 	return dash_velocity
+
+
+func recoil_after_hit(offset_to_target: Vector2) -> void:
+	if not dash_velocity.is_zero_approx():
+		var normal := -offset_to_target.normalized()
+		if dash_velocity.dot(normal) < 0.0:
+			dash_velocity = dash_velocity.bounce(normal) * dash_bounce_multiplier
+		restart_dash_cycle = true
+		return
+
+	_restart_dash()
+	super.recoil_after_hit(offset_to_target)
+
+
+func _restart_dash() -> void:
+	dash_velocity = Vector2.ZERO
+	dash_armed = true
+	restart_dash_cycle = true
 
 
 func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> void:

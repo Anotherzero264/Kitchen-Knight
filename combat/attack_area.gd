@@ -41,7 +41,9 @@ func scan_hits() -> void:
 		hit_targets[target_id] = true
 		var offset := body.global_position - attacker.global_position
 		if hit_effect != null:
-			hit_effect.apply_to(body, offset)
+			if hit_effect.apply_to(body, offset) and body.is_in_group(&"player"):
+				if is_instance_valid(attacker) and attacker.has_method(&"recoil_after_hit"):
+					attacker.call(&"recoil_after_hit", offset)
 		if is_instance_valid(body):
 			enemy_hit.emit(body, offset)
 		if not is_instance_valid(attacker):

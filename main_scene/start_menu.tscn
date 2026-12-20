@@ -1,0 +1,111 @@
+[gd_scene format=3 uid="uid://ch1te3mhdxv7n"]
+
+[ext_resource type="Script" uid="uid://5106kggw1ym7" path="res://main_scene/start_menu.gd" id="1_script"]
+[ext_resource type="Texture2D" uid="uid://bssxxgsrx7ad3" path="res://asset/character/major/main_01.png" id="2_hero"]
+
+[sub_resource type="StyleBoxFlat" id="Style_focus"]
+bg_color = Color(0, 0, 0, 0)
+border_width_left = 4
+border_width_top = 4
+border_width_right = 4
+border_width_bottom = 4
+border_color = Color(1, 0.97, 0.87, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="Style_hover"]
+bg_color = Color(1, 0.88, 0.64, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="Style_normal"]
+bg_color = Color(0.95, 0.78, 0.47, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="StyleBoxFlat" id="Style_pressed"]
+bg_color = Color(0.83, 0.61, 0.32, 1)
+corner_radius_top_left = 14
+corner_radius_top_right = 14
+corner_radius_bottom_right = 14
+corner_radius_bottom_left = 14
+
+[sub_resource type="Theme" id="Theme_menu"]
+default_font_size = 34
+Button/colors/font_color = Color(0.22, 0.15, 0.12, 1)
+Button/colors/font_focus_color = Color(0.22, 0.15, 0.12, 1)
+Button/colors/font_hover_color = Color(0.22, 0.15, 0.12, 1)
+Button/colors/font_pressed_color = Color(0.22, 0.15, 0.12, 1)
+Button/styles/focus = SubResource("Style_focus")
+Button/styles/hover = SubResource("Style_hover")
+Button/styles/normal = SubResource("Style_normal")
+Button/styles/pressed = SubResource("Style_pressed")
+
+[node name="StartMenu" type="Control" unique_id=1446489689]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+theme = SubResource("Theme_menu")
+script = ExtResource("1_script")
+
+[node name="Background" type="ColorRect" parent="." unique_id=986437202]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+color = Color(0.23, 0.15, 0.13, 1)
+
+[node name="Center" type="CenterContainer" parent="." unique_id=222327050]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+
+[node name="Menu" type="VBoxContainer" parent="Center" unique_id=309894730]
+custom_minimum_size = Vector2(420, 0)
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Hero" type="TextureRect" parent="Center/Menu" unique_id=1523695369]
+custom_minimum_size = Vector2(0, 220)
+layout_mode = 2
+mouse_filter = 2
+texture = ExtResource("2_hero")
+expand_mode = 1
+stretch_mode = 5
+
+[node name="Title" type="Label" parent="Center/Menu" unique_id=1083814599]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.94, 0.79, 1)
+theme_override_font_sizes/font_size = 86
+text = "KITCHEN KNIGHT"
+horizontal_alignment = 1
+
+[node name="StartButton" type="Button" parent="Center/Menu" unique_id=1802490435]
+custom_minimum_size = Vector2(420, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "开始游戏"
+
+[node name="QuitButton" type="Button" parent="Center/Menu" unique_id=573208708]
+custom_minimum_size = Vector2(420, 76)
+layout_mode = 2
+size_flags_horizontal = 4
+text = "退出游戏"
+
+[connection signal="pressed" from="Center/Menu/StartButton" to="." method="_on_start_pressed"]
+[connection signal="pressed" from="Center/Menu/QuitButton" to="." method="_on_quit_pressed"]

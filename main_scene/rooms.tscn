@@ -1,0 +1,23 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main_scene/rooms.gd" id="1"]
+[ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
+
+[node name="Rooms" type="Node2D"]
+y_sort_enabled = true
+script = ExtResource("1")
+
+[node name="Camera2D" type="Camera2D" parent="."]
+zoom = Vector2(0.75, 0.75)
+
+[node name="Player" parent="." instance=ExtResource("2")]
+
+[node name="Overlay" type="CanvasLayer" parent="."]
+layer = 100
+
+[node name="Black" type="ColorRect" parent="Overlay"]
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+color = Color(0, 0, 0, 0)

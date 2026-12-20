@@ -5,12 +5,15 @@ const WeaponStatus = preload("res://combat/weapon_status.gd")
 const EnemySeparation = preload("res://enemy/enemy_separation.gd")
 
 @export var move_speed: float = 140.0
+@export var sprite_faces_left := false
 @export_range(1, 100, 1) var max_health: int = 3
 @export_range(1.0, 5000.0, 1.0) var knockback_deceleration: float = 1200.0
 @export_range(0.0, 1.0, 0.05) var crawl_slow_multiplier := 0.65
 @export_range(1.0, 3.0, 0.05) var crawl_fast_multiplier := 1.6
 @export_range(1.0, 500.0, 1.0) var separation_radius := 240.0
 @export_range(0.0, 3.0, 0.05) var separation_strength := 1.35
+@export_range(0.0, 1500.0, 10.0) var hit_recoil_speed := 650.0
+@export_range(1.0, 10000.0, 100.0) var hit_recoil_deceleration := 2600.0
 
 @onready var player := get_tree().get_first_node_in_group(&"player") as Node2D
 @onready var walk_wobble: WalkWobble = $WalkWobble
@@ -18,6 +21,7 @@ const EnemySeparation = preload("res://enemy/enemy_separation.gd")
 @onready var health: int = max_health
 
 var knockback_velocity := Vector2.ZERO
+var hit_recoil_velocity := Vector2.ZERO
 var weapon_status := WeaponStatus.new()
 var was_moving := false
 var burger_bites := 0
@@ -30,7 +34,13 @@ func _physics_process(delta: float) -> void:
 		if health <= 0:
 			return
 
-	velocity = _get_chase_velocity() + knockback_velocity
+	if hit_recoil_velocity.is_zero_approx():
+		velocity = _get_chase_velocity() + knockback_velocity
+	else:
+		velocity = hit_recoil_velocity + knockback_velocity
+		hit_recoil_velocity = hit_recoil_velocity.move_toward(
+			Vector2.ZERO, hit_recoil_deceleration * delta
+		)
 	knockback_velocity = knockback_velocity.move_toward(
 		Vector2.ZERO, knockback_deceleration * delta
 	)
@@ -43,11 +53,15 @@ func _physics_process(delta: float) -> void:
 
 	walk_wobble.update_motion(delta, moving)
 	was_moving = moving
+	_update_facing()
+
+
+func _update_facing() -> void:
 	var target := _get_chase_target()
 	if is_instance_valid(target):
 		var offset_x := target.global_position.x - global_position.x
 		if absf(offset_x) > 2.0:
-			sprite.set(&"flip_h", offset_x < 0.0)
+			sprite.set(&"flip_h", (offset_x < 0.0) != sprite_faces_left)
 
 
 func _get_chase_velocity() -> Vector2:
@@ -78,6 +92,11 @@ func _get_chase_target() -> Node2D:
 
 func _get_move_speed() -> float:
 	return move_speed
+
+
+func recoil_after_hit(offset_to_target: Vector2) -> void:
+	if health > 0:
+		hit_recoil_velocity = -offset_to_target.normalized() * hit_recoil_speed
 
 
 func take_burger_bite() -> bool:
