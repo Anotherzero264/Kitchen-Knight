@@ -44,6 +44,8 @@ const MAX_WALK_SQUASH := 0.60
 @onready var rest_position: Vector2 = sprite.position
 @onready var rest_rotation: float = foot_pivot.rotation_degrees
 @onready var rest_pivot_scale: Vector2 = foot_pivot.scale
+@onready var shadow := get_node_or_null("../GroundShadow") as Sprite2D
+@onready var shadow_rest_scale := shadow.scale if shadow else Vector2.ONE
 
 var progress := 0.0
 var fed_walk_active := false
@@ -96,6 +98,15 @@ func update_motion(delta: float, moving: bool) -> void:
 
 	if tilt_curve != null:
 		foot_pivot.rotation_degrees = rest_rotation + tilt_curve.sample(progress) * tilt_degrees
+	_update_shadow()
+
+
+func _update_shadow() -> void:
+	if shadow == null:
+		return
+	# Track the footprint while keeping the shadow flat on the floor.
+	var width := (sprite.scale.x / rest_scale.x) * (foot_pivot.scale.x / rest_pivot_scale.x)
+	shadow.scale = shadow_rest_scale * Vector2(width, lerpf(1.0, width, 0.45))
 
 
 func apply_growth(phase: float) -> void:
@@ -103,6 +114,7 @@ func apply_growth(phase: float) -> void:
 	if growth_curve != null and phase < 1.0:
 		squash = clampf(growth_curve.sample(phase), -1.0, 1.0) * growth_strength
 	foot_pivot.scale = rest_pivot_scale * Vector2(1.0 + squash, 1.0 - squash)
+	_update_shadow()
 
 
 func play_attack(duration: float) -> void:
@@ -134,6 +146,9 @@ func play_death() -> Tween:
 		foot_pivot.rotation_degrees = lerpf(start_rotation, rest_rotation, smoothstep(0.0, 0.36, phase))
 		var fade := clampf(inverse_lerp(death_fade_start, 1.0, phase), 0.0, 1.0)
 		sprite.self_modulate.a = start_alpha * (1.0 - fade)
+		_update_shadow()
+		if shadow:
+			shadow.self_modulate.a = 1.0 - fade
 
 	var tween := create_tween()
 	tween.tween_method(update_death, 0.0, 1.0, death_seconds)

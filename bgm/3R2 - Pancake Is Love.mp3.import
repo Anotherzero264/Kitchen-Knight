@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://d4fwemvch5frc"
+path="res://.godot/imported/3R2 - Pancake Is Love.mp3-0d4a4f02608c08cff99b2f430b2c1ced.mp3str"
+
+[deps]
+
+source_file="res://bgm/3R2 - Pancake Is Love.mp3"
+dest_files=["res://.godot/imported/3R2 - Pancake Is Love.mp3-0d4a4f02608c08cff99b2f430b2c1ced.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

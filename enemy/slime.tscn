@@ -5,6 +5,7 @@
 [ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="3_wobble"]
 [ext_resource type="Script" uid="uid://b2uk2vi03svx8" path="res://combat/contact_attack_area.gd" id="4_contact"]
 [ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="5_hit"]
+[ext_resource type="PackedScene" path="res://main_scene/ground_shadow.tscn" id="99_shadow"]
 
 [sub_resource type="CircleShape2D" id="CircleShape2D_slime"]
 radius = 49.09175
@@ -40,9 +41,15 @@ radius = 53.0
 motion_mode = 1
 script = ExtResource("1_slime")
 move_speed = 500.0
-max_health = 10
+max_health = 20
+weight = 1.55
+friction = 1.15
 crawl_slow_multiplier = 0.5
 crawl_fast_multiplier = 2.0
+
+[node name="GroundShadow" parent="." unique_id=246203057 instance=ExtResource("99_shadow")]
+position = Vector2(-3, 53)
+scale = Vector2(1.25, 0.43)
 
 [node name="FootPivot" type="Node2D" parent="." unique_id=66100291]
 position = Vector2(0, 67)

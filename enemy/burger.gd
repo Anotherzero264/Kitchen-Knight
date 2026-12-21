@@ -15,6 +15,8 @@ const FoodSlime = preload("res://enemy/slime.gd")
 @export_range(0.0, 1.0, 0.01) var fed_scale_bonus := 0.10
 @export_range(0.05, 2.0, 0.01, "suffix:s") var growth_seconds := 0.32
 @export_range(0.0, 100.0, 1.0) var move_speed_per_meal := 10.0
+## 每完整吃掉一只史莱姆增加的重量。
+@export_range(0.0, 3.0, 0.05) var weight_per_meal := 0.3
 
 @onready var animated_sprite: AnimatedSprite2D = $FootPivot/AnimatedSprite2D
 @onready var rest_sprite_offset: Vector2 = animated_sprite.offset
@@ -62,7 +64,7 @@ func _get_chase_velocity() -> Vector2:
 	var scaled_bite_range := bite_range * absf(global_scale.x)
 	if (
 		bite_cooldown_remaining <= 0.0
-		and knockback_velocity.is_zero_approx()
+		and knockback_left <= 0.0
 		and is_instance_valid(target)
 		and global_position.distance_squared_to(target.global_position) <= scaled_bite_range * scaled_bite_range
 	):
@@ -75,9 +77,15 @@ func _get_chase_velocity() -> Vector2:
 
 
 func _get_chase_target() -> Node2D:
-	if _can_eat(food_target):
+	# A bite can outlive its target. Validate before the typed call.
+	if is_instance_valid(food_target) and _can_eat(food_target):
 		return food_target
+	food_target = null
 	return super._get_chase_target()
+
+
+func get_weight() -> float:
+	return weight + meals_eaten * weight_per_meal
 
 
 func _get_move_speed() -> float:
@@ -91,6 +99,7 @@ func _can_eat(target: FoodSlime) -> bool:
 		and not growth_pending
 		and growth_tween == null
 		and is_instance_valid(target)
+		and not target.is_queued_for_deletion()
 		and target.health > 0
 		and target.is_in_group(&"burger_food")
 		and (target.health * 10 <= target.max_health * 7 or health * 2 <= max_health)
@@ -101,6 +110,8 @@ func _find_food(candidates: Array, radius: float = INF) -> FoodSlime:
 	var closest: FoodSlime
 	var closest_distance := radius * radius
 	for candidate in candidates:
+		if not is_instance_valid(candidate):
+			continue
 		var target := candidate as FoodSlime
 		if not _can_eat(target):
 			continue

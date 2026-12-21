@@ -10,6 +10,7 @@
 [ext_resource type="Texture2D" uid="uid://1rnapt22u2wm" path="res://asset/character/enemy/burger/burger_0005.png" id="8_bite"]
 [ext_resource type="Script" uid="uid://yk3qcwy4tf85" path="res://combat/attack_area.gd" id="9_bite_area"]
 [ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="10_bite_hit"]
+[ext_resource type="PackedScene" path="res://main_scene/ground_shadow.tscn" id="99_shadow"]
 
 [sub_resource type="Resource" id="Resource_burger_food_hit"]
 script = ExtResource("10_bite_hit")
@@ -97,9 +98,16 @@ fed_scale_bonus = 0.2
 growth_seconds = 0.8
 move_speed_per_meal = 60.0
 move_speed = 300.0
-max_health = 20
+max_health = 40
+weight = 1.8
+friction = 1.2
 crawl_slow_multiplier = 0.5
 crawl_fast_multiplier = 2.0
+metadata/_edit_vertical_guides_ = [-247.0]
+
+[node name="GroundShadow" parent="." unique_id=1021582988 instance=ExtResource("99_shadow")]
+position = Vector2(-18, 83)
+scale = Vector2(1.78125, 0.50294125)
 
 [node name="FootPivot" type="Node2D" parent="." unique_id=66100291]
 position = Vector2(0, 91)
@@ -107,9 +115,7 @@ position = Vector2(0, 91)
 [node name="AnimatedSprite2D" type="AnimatedSprite2D" parent="FootPivot" unique_id=80214610]
 position = Vector2(-1, -89)
 sprite_frames = SubResource("SpriteFrames_burger")
-animation = &"bite"
-frame = 3
-frame_progress = 1.0
+animation = &"idle"
 
 [node name="CollisionShape2D" type="CollisionShape2D" parent="." unique_id=1481882816]
 shape = SubResource("CircleShape2D_burger")

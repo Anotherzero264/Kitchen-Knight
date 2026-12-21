@@ -1,0 +1,45 @@
+[gd_scene format=3 uid="uid://bruraiikhl7ol"]
+
+[ext_resource type="Script" uid="uid://bgw74t6dljmne" path="res://weapon/pepper.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://d3lki1fd88ve0" path="res://asset/weapon/pepper_close_hand.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://btw5ar0wkethh" path="res://asset/weapon/pepper_open_hand.png" id="3"]
+[ext_resource type="Shader" uid="uid://b1yulso50e6fi" path="res://combat/pepper_cloud.gdshader" id="4"]
+
+[sub_resource type="ShaderMaterial" id="Smoke"]
+shader = ExtResource("4")
+shader_parameter/dust = Color(0.47, 0.245, 0.105, 0.52)
+shader_parameter/pepper = Color(0.205, 0.09, 0.035, 0.79)
+shader_parameter/drift_speed = 1.0
+shader_parameter/grain_sway = 0.045
+shader_parameter/grain_density = 0.56
+shader_parameter/fall_distance = 0.32
+shader_parameter/mist_expansion = 0.24
+shader_parameter/mist_sink = 0.075
+shader_parameter/lifetime = 4.0
+shader_parameter/coarse_progress = 0.0
+shader_parameter/fine_progress = 0.0
+shader_parameter/spread = 1.0
+shader_parameter/draw_diameter = 4.6
+shader_parameter/age = 0.0
+shader_parameter/phase = 0.0
+shader_parameter/opacity = 1.0
+
+[node name="Pepper" type="Node2D" unique_id=57797719]
+z_index = 20
+script = ExtResource("1")
+slow_percent = 60.0
+settling_seconds = 2.0
+coarse_fall_seconds = 1.2
+fine_fall_seconds = 4.0
+spread_seconds = 1.0
+smoke_material = SubResource("Smoke")
+shot_interval = 1.2
+squeezed_texture = ExtResource("3")
+
+[node name="Sprite2D" type="Sprite2D" parent="." unique_id=1706558942]
+position = Vector2(-4, -100)
+scale = Vector2(1.35, 1.35)
+texture = ExtResource("2")
+
+[node name="Marker2D" type="Marker2D" parent="." unique_id=2134354463]
+position = Vector2(0, -148)

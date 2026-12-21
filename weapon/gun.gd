@@ -5,7 +5,7 @@ signal shot_fired(duration: float, body_attack_offset: float)
 const Bullet = preload("res://combat/bullet.gd")
 const BULLET_SCENE := preload("res://combat/bullet.tscn")
 
-@export_range(0.05, 1.0, 0.01) var shot_interval := 0.25
+@export_range(0.05, 5.0, 0.01) var shot_interval := 0.25
 @export_range(-0.15, 0.15, 0.001, "suffix:s") var body_attack_offset := 0.0
 @export var hit_effect: WeaponHit
 @export var bullet_texture: Texture2D = preload("res://asset/weapon/saucebullet_01.png")
@@ -43,6 +43,14 @@ func _unhandled_input(event: InputEvent) -> void:
 func _fire() -> void:
 	_aim_at_mouse()
 	cooldown = maxf(shot_interval, 0.001)
+	_emit_projectile()
+	active_shot_interval = cooldown
+	active_display_ratio = clampf(squeeze_display_ratio, 0.01, 0.99)
+	_update_squeeze_motion()
+	shot_fired.emit(active_shot_interval, body_attack_offset)
+
+
+func _emit_projectile() -> void:
 	var instance := BULLET_SCENE.instantiate()
 	var bullet := instance as Bullet
 	if bullet == null:
@@ -54,10 +62,6 @@ func _fire() -> void:
 	get_tree().current_scene.add_child(bullet)
 	bullet.global_position = muzzle.global_position
 	bullet.launch(get_parent() as Node2D, -global_transform.y.normalized(), hit_effect, bullet_texture)
-	active_shot_interval = cooldown
-	active_display_ratio = clampf(squeeze_display_ratio, 0.01, 0.99)
-	_update_squeeze_motion()
-	shot_fired.emit(active_shot_interval, body_attack_offset)
 
 
 func _aim_at_mouse() -> void:

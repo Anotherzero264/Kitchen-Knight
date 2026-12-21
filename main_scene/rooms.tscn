@@ -1,21 +1,180 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://cee25yncrq8he"]
 
-[ext_resource type="Script" path="res://main_scene/rooms.gd" id="1"]
-[ext_resource type="PackedScene" path="res://player/player.tscn" id="2"]
+[ext_resource type="Script" uid="uid://e18jbykyft1q" path="res://main_scene/rooms.gd" id="1"]
+[ext_resource type="PackedScene" uid="uid://cu5ajop5ioe3m" path="res://player/player.tscn" id="2"]
+[ext_resource type="PackedScene" uid="uid://bhx2a2jowmlhy" path="res://main_scene/normal_room.tscn" id="3_room"]
 
-[node name="Rooms" type="Node2D"]
+[ext_resource type="Script" path="res://main_scene/encounter.gd" id="enc"]
+[ext_resource type="Script" path="res://main_scene/weapon_info.gd" id="info"]
+[ext_resource type="Script" path="res://main_scene/run_hud.gd" id="hud"]
+[ext_resource type="PackedScene" path="res://enemy/slime.tscn" id="s"]
+[ext_resource type="PackedScene" path="res://enemy/mint_slime.tscn" id="m"]
+[ext_resource type="PackedScene" path="res://enemy/gumball_machine.tscn" id="g"]
+[ext_resource type="PackedScene" path="res://enemy/burger.tscn" id="b"]
+[ext_resource type="Texture2D" path="res://asset/weapon/knife_default.png" id="icon0"]
+[ext_resource type="Texture2D" path="res://asset/weapon/sauce_01_default.png" id="icon1"]
+[ext_resource type="Texture2D" path="res://asset/weapon/sauce_02_default.png" id="icon2"]
+[ext_resource type="Texture2D" path="res://asset/weapon/sauce_03_default.png" id="icon3"]
+[ext_resource type="Texture2D" path="res://asset/weapon/pepper_open.png" id="icon4"]
+[ext_resource type="Texture2D" path="res://asset/weapon/toaster/toaster_0003.png" id="icon5"]
+[ext_resource type="Texture2D" path="res://asset/weapon/saucebullet_01.png" id="icon6"]
+[ext_resource type="Texture2D" path="res://asset/weapon/knife_heated.png" id="icon7"]
+
+[sub_resource type="Resource" id="room0"]
+script = ExtResource("enc")
+title = "初试菜刀"
+enemies = Array[PackedScene]([ExtResource("s"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220)])
+reward = 1
+
+[sub_resource type="Resource" id="room1"]
+script = ExtResource("enc")
+title = "薄荷冲刺"
+enemies = Array[PackedScene]([ExtResource("s"),ExtResource("m")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220)])
+reward = 1
+
+[sub_resource type="Resource" id="room2"]
+script = ExtResource("enc")
+title = "糖果弹幕"
+enemies = Array[PackedScene]([ExtResource("g"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220)])
+reward = 1
+
+[sub_resource type="Resource" id="room3"]
+script = ExtResource("enc")
+title = "汉堡开餐"
+enemies = Array[PackedScene]([ExtResource("b"),ExtResource("s"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220),Vector2(540, 260)])
+reward = 2
+food_index = 1
+
+[sub_resource type="Resource" id="room4"]
+script = ExtResource("enc")
+title = "胡椒试炼"
+enemies = Array[PackedScene]([ExtResource("s"),ExtResource("s"),ExtResource("m"),ExtResource("m"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220),Vector2(540, 260),Vector2(-590, -240),Vector2(30, 150)])
+reward = 3
+
+[sub_resource type="Resource" id="room5"]
+script = ExtResource("enc")
+title = "旋转练习"
+enemies = Array[PackedScene]([ExtResource("s"),ExtResource("s"),ExtResource("m"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220),Vector2(540, 260),Vector2(-590, -240)])
+reward = 0
+
+[sub_resource type="Resource" id="room6"]
+script = ExtResource("enc")
+title = "火候练习"
+enemies = Array[PackedScene]([ExtResource("b"),ExtResource("m"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220),Vector2(540, 260)])
+reward = 3
+
+[sub_resource type="Resource" id="room7"]
+script = ExtResource("enc")
+title = "酱料连射"
+enemies = Array[PackedScene]([ExtResource("g"),ExtResource("s"),ExtResource("g")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220),Vector2(540, 260)])
+reward = 0
+
+[sub_resource type="Resource" id="room8"]
+script = ExtResource("enc")
+title = "混合挑战"
+enemies = Array[PackedScene]([ExtResource("b"),ExtResource("g"),ExtResource("m"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220),Vector2(540, 260),Vector2(-590, -240)])
+reward = 3
+
+[sub_resource type="Resource" id="room9"]
+script = ExtResource("enc")
+title = "最后一战"
+enemies = Array[PackedScene]([ExtResource("b"),ExtResource("g"),ExtResource("g"),ExtResource("m"),ExtResource("s")])
+positions = Array[Vector2]([Vector2(300, -200),Vector2(-330, 220),Vector2(540, 260),Vector2(-590, -240),Vector2(30, 150)])
+reward = 0
+[sub_resource type="Resource" id="item0"]
+script = ExtResource("info")
+title = "菜刀"
+description = "近身挥砍"
+icon = ExtResource("icon0")
+price = 0
+
+[sub_resource type="Resource" id="item1"]
+script = ExtResource("info")
+title = "番茄酱"
+description = "高伤害直射"
+icon = ExtResource("icon1")
+price = 0
+
+[sub_resource type="Resource" id="item2"]
+script = ExtResource("info")
+title = "芥末酱"
+description = "命中后持续灼烧"
+icon = ExtResource("icon2")
+price = 0
+
+[sub_resource type="Resource" id="item3"]
+script = ExtResource("info")
+title = "蛋黄酱"
+description = "减缓目标移动"
+icon = ExtResource("icon3")
+price = 0
+
+[sub_resource type="Resource" id="item4"]
+script = ExtResource("info")
+title = "胡椒粉"
+description = "释放减速粉尘"
+icon = ExtResource("icon4")
+price = 0
+
+[sub_resource type="Resource" id="item5"]
+script = ExtResource("info")
+title = "烤面包机"
+description = "左键旋转，右键弹射，拾取面包装填"
+icon = ExtResource("icon5")
+price = 10
+
+[sub_resource type="Resource" id="item6"]
+script = ExtResource("info")
+title = "酱料加特林"
+description = "消耗三种酱料，持续射击逐渐加速"
+icon = ExtResource("icon6")
+price = 5
+
+[sub_resource type="Resource" id="item7"]
+script = ExtResource("info")
+title = "加热菜刀"
+description = "替换菜刀，挥砍附带灼烧"
+icon = ExtResource("icon7")
+price = 10
+
+[node name="Rooms" type="Node2D" unique_id=314482455]
 y_sort_enabled = true
 script = ExtResource("1")
+first_floor = Array[ExtResource("enc")]([SubResource("room0"),SubResource("room1"),SubResource("room2"),SubResource("room3"),SubResource("room4")])
+second_floor = Array[ExtResource("enc")]([SubResource("room5"),SubResource("room6"),SubResource("room7"),SubResource("room8")])
+final_encounter = SubResource("room9")
+catalog = Array[ExtResource("info")]([SubResource("item0"),SubResource("item1"),SubResource("item2"),SubResource("item3"),SubResource("item4"),SubResource("item5"),SubResource("item6"),SubResource("item7")])
 
-[node name="Camera2D" type="Camera2D" parent="."]
-zoom = Vector2(0.75, 0.75)
+[node name="NormalRoom" parent="." unique_id=1723835030 instance=ExtResource("3_room")]
 
-[node name="Player" parent="." instance=ExtResource("2")]
+[node name="Floor" type="Node2D" parent="." unique_id=497595547]
+z_index = -2
 
-[node name="Overlay" type="CanvasLayer" parent="."]
+[node name="Camera2D" type="Camera2D" parent="." unique_id=55237440]
+position = Vector2(0, 3)
+zoom = Vector2(0.65, 0.65)
+
+[node name="Player" parent="." unique_id=253030122 instance=ExtResource("2")]
+y_sort_enabled = true
+
+[node name="RunHUD" type="CanvasLayer" parent="."]
+process_mode = 3
+layer = 40
+script = ExtResource("hud")
+
+[node name="Overlay" type="CanvasLayer" parent="." unique_id=1915645233]
 layer = 100
 
-[node name="Black" type="ColorRect" parent="Overlay"]
+[node name="Black" type="ColorRect" parent="Overlay" unique_id=353890073]
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0

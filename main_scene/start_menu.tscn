@@ -1,51 +1,23 @@
 [gd_scene format=3 uid="uid://ch1te3mhdxv7n"]
 
 [ext_resource type="Script" uid="uid://5106kggw1ym7" path="res://main_scene/start_menu.gd" id="1_script"]
-[ext_resource type="Texture2D" uid="uid://bssxxgsrx7ad3" path="res://asset/character/major/main_01.png" id="2_hero"]
+[ext_resource type="Texture2D" uid="uid://cahdefatoangi" path="res://asset/startpage/startpage.png" id="2_bg"]
+[ext_resource type="Texture2D" uid="uid://wvqfow85mfyr" path="res://asset/startpage/start.png" id="3_start"]
+[ext_resource type="Texture2D" uid="uid://cmymsqvov5i2f" path="res://asset/startpage/setting.png" id="4_settings"]
+[ext_resource type="Texture2D" uid="uid://dc86hgk2e7tm5" path="res://asset/startpage/exit.png" id="5_exit"]
+[ext_resource type="PackedScene" uid="uid://djhtq6o4n6yn5" path="res://main_scene/settings_panel.tscn" id="6_panel"]
 
-[sub_resource type="StyleBoxFlat" id="Style_focus"]
-bg_color = Color(0, 0, 0, 0)
-border_width_left = 4
-border_width_top = 4
-border_width_right = 4
-border_width_bottom = 4
-border_color = Color(1, 0.97, 0.87, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+[sub_resource type="AtlasTexture" id="AtlasTexture_gjse7"]
+atlas = ExtResource("3_start")
+region = Rect2(28, 10.5, 413, 104)
 
-[sub_resource type="StyleBoxFlat" id="Style_hover"]
-bg_color = Color(1, 0.88, 0.64, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
+[sub_resource type="AtlasTexture" id="AtlasTexture_gbwp0"]
+atlas = ExtResource("4_settings")
+region = Rect2(28, 129.5, 417, 103)
 
-[sub_resource type="StyleBoxFlat" id="Style_normal"]
-bg_color = Color(0.95, 0.78, 0.47, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-
-[sub_resource type="StyleBoxFlat" id="Style_pressed"]
-bg_color = Color(0.83, 0.61, 0.32, 1)
-corner_radius_top_left = 14
-corner_radius_top_right = 14
-corner_radius_bottom_right = 14
-corner_radius_bottom_left = 14
-
-[sub_resource type="Theme" id="Theme_menu"]
-default_font_size = 34
-Button/colors/font_color = Color(0.22, 0.15, 0.12, 1)
-Button/colors/font_focus_color = Color(0.22, 0.15, 0.12, 1)
-Button/colors/font_hover_color = Color(0.22, 0.15, 0.12, 1)
-Button/colors/font_pressed_color = Color(0.22, 0.15, 0.12, 1)
-Button/styles/focus = SubResource("Style_focus")
-Button/styles/hover = SubResource("Style_hover")
-Button/styles/normal = SubResource("Style_normal")
-Button/styles/pressed = SubResource("Style_pressed")
+[sub_resource type="AtlasTexture" id="AtlasTexture_5y3lp"]
+atlas = ExtResource("5_exit")
+region = Rect2(25, 250.5, 430, 96)
 
 [node name="StartMenu" type="Control" unique_id=1446489689]
 layout_mode = 3
@@ -54,10 +26,12 @@ anchor_right = 1.0
 anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
-theme = SubResource("Theme_menu")
 script = ExtResource("1_script")
+hover_scale = 1.2
+pressed_scale = 0.7999999999999999
+bounce_duration = 0.15000000000000002
 
-[node name="Background" type="ColorRect" parent="." unique_id=986437202]
+[node name="Background" type="TextureRect" parent="." unique_id=986437202]
 layout_mode = 1
 anchors_preset = 15
 anchor_right = 1.0
@@ -65,47 +39,42 @@ anchor_bottom = 1.0
 grow_horizontal = 2
 grow_vertical = 2
 mouse_filter = 2
-color = Color(0.23, 0.15, 0.13, 1)
-
-[node name="Center" type="CenterContainer" parent="." unique_id=222327050]
-layout_mode = 1
-anchors_preset = 15
-anchor_right = 1.0
-anchor_bottom = 1.0
-grow_horizontal = 2
-grow_vertical = 2
-
-[node name="Menu" type="VBoxContainer" parent="Center" unique_id=309894730]
-custom_minimum_size = Vector2(420, 0)
-layout_mode = 2
-theme_override_constants/separation = 24
-
-[node name="Hero" type="TextureRect" parent="Center/Menu" unique_id=1523695369]
-custom_minimum_size = Vector2(0, 220)
-layout_mode = 2
-mouse_filter = 2
-texture = ExtResource("2_hero")
+texture = ExtResource("2_bg")
 expand_mode = 1
-stretch_mode = 5
+stretch_mode = 6
+metadata/_edit_lock_ = true
 
-[node name="Title" type="Label" parent="Center/Menu" unique_id=1083814599]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.94, 0.79, 1)
-theme_override_font_sizes/font_size = 86
-text = "KITCHEN KNIGHT"
-horizontal_alignment = 1
+[node name="StartButton" type="TextureButton" parent="." unique_id=1802490435]
+layout_mode = 0
+offset_left = 210.0
+offset_top = 690.0
+offset_right = 625.0
+offset_bottom = 794.0
+texture_normal = SubResource("AtlasTexture_gjse7")
+ignore_texture_size = true
 
-[node name="StartButton" type="Button" parent="Center/Menu" unique_id=1802490435]
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-text = "开始游戏"
+[node name="SettingsButton" type="TextureButton" parent="." unique_id=1154119804]
+layout_mode = 0
+offset_left = 96.0
+offset_top = 814.0
+offset_right = 512.0
+offset_bottom = 914.0
+texture_normal = SubResource("AtlasTexture_gbwp0")
+ignore_texture_size = true
 
-[node name="QuitButton" type="Button" parent="Center/Menu" unique_id=573208708]
-custom_minimum_size = Vector2(420, 76)
-layout_mode = 2
-size_flags_horizontal = 4
-text = "退出游戏"
+[node name="QuitButton" type="TextureButton" parent="." unique_id=573208708]
+layout_mode = 0
+offset_left = 172.0
+offset_top = 938.0
+offset_right = 601.0
+offset_bottom = 1045.0
+texture_normal = SubResource("AtlasTexture_5y3lp")
+ignore_texture_size = true
 
-[connection signal="pressed" from="Center/Menu/StartButton" to="." method="_on_start_pressed"]
-[connection signal="pressed" from="Center/Menu/QuitButton" to="." method="_on_quit_pressed"]
+[node name="SettingsPanel" parent="." unique_id=957448632 instance=ExtResource("6_panel")]
+top_level = true
+layout_mode = 1
+
+[connection signal="pressed" from="StartButton" to="." method="_on_start_pressed"]
+[connection signal="pressed" from="SettingsButton" to="." method="_on_settings_pressed"]
+[connection signal="pressed" from="QuitButton" to="." method="_on_quit_pressed"]

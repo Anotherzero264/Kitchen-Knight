@@ -51,7 +51,7 @@ func _get_chase_velocity() -> Vector2:
 		not dash_armed
 		or not above_threshold
 		or not is_instance_valid(player)
-		or not knockback_velocity.is_zero_approx()
+		or knockback_left > 0.0
 	):
 		return chase_velocity
 
@@ -81,10 +81,9 @@ func _restart_dash() -> void:
 	restart_dash_cycle = true
 
 
-func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> void:
-	if health > 0 and not dash_velocity.is_zero_approx():
-		dash_velocity += impulse_velocity
-		super.receive_weapon_hit(damage, Vector2.ZERO)
+func _set_knockback(impulse_velocity: Vector2) -> void:
+	if health <= 0 or dash_velocity.is_zero_approx():
+		super._set_knockback(impulse_velocity)
 		return
-
-	super.receive_weapon_hit(damage, impulse_velocity)
+	# The impulse redirects the dash for the rest of its motion.
+	dash_velocity += impulse_velocity / get_weight()

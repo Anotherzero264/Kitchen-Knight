@@ -8,7 +8,7 @@
 
 [sub_resource type="Resource" id="Resource_mayonnaise_hit"]
 script = ExtResource("5_hit")
-knockback_speed = 120.0
+knockback_speed = 60.0
 slow_fraction = 0.5
 slow_seconds = 4.0
 

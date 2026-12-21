@@ -1,0 +1,29 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://weapon/sauce_gatling.gd" id="1_script"]
+[ext_resource type="Script" path="res://combat/weapon_hit.gd" id="2_hit"]
+
+[sub_resource type="Resource" id="Hit_red"]
+script = ExtResource("2_hit")
+damage = 2
+knockback_speed = 145.0
+
+[sub_resource type="Resource" id="Hit_yellow"]
+script = ExtResource("2_hit")
+damage = 1
+knockback_speed = 100.0
+burn_damage_per_second = 1
+burn_seconds = 4.0
+
+[sub_resource type="Resource" id="Hit_white"]
+script = ExtResource("2_hit")
+damage = 1
+knockback_speed = 60.0
+slow_fraction = 0.5
+slow_seconds = 4.0
+
+[node name="SauceGatling" type="Node2D"]
+z_index = 20
+z_as_relative = false
+script = ExtResource("1_script")
+hit_effects = Array[ExtResource("2_hit")]([SubResource("Hit_red"), SubResource("Hit_yellow"), SubResource("Hit_white")])

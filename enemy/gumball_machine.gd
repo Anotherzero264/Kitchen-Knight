@@ -12,6 +12,18 @@ const SHOT_FRAMES: Array[Texture2D] = [
 @export_range(1.0, 1500.0, 1.0) var shooting_range := 800.0
 @export_range(0.1, 10.0, 0.1, "suffix:s") var shot_interval := 1.5
 @export var shot_hit_effect: WeaponHit
+## 子弹外观与碰撞体的统一缩放倍率。
+@export_range(0.25, 5.0, 0.05) var bullet_scale := 1.0
+@export_range(0.0, 1440.0, 15.0, "suffix:°/s") var bullet_spin_speed := 420.0
+@export var bullet_textures: Array[Texture2D] = [
+	preload("res://asset/character/enemy/gumballmachine/gumball_bullet_00.png"),
+	preload("res://asset/character/enemy/gumballmachine/gumball_bullet_01.png"),
+	preload("res://asset/character/enemy/gumballmachine/gumball_bullet_02.png"),
+]
+
+@export_group("Wander")
+@export_range(0.0, 1.5, 0.05) var wander_speed_ratio := 0.6
+@export_range(0.1, 3.0, 0.05, "suffix:s") var wander_interval := 0.9
 
 @onready var muzzle: Marker2D = $Marker2D
 @onready var muzzle_offset_x := muzzle.position.x
@@ -20,6 +32,8 @@ const SHOT_FRAMES: Array[Texture2D] = [
 @onready var idle_texture := body_sprite.texture
 
 var shot_tween: Tween
+var wander_direction := Vector2.ZERO
+var wander_left := 0.0
 
 
 func _physics_process(delta: float) -> void:
@@ -47,10 +61,24 @@ func _get_chase_velocity() -> Vector2:
 		return Vector2.ZERO
 
 	var target := _get_chase_target()
-	if is_instance_valid(target) and _get_shot_offset(target).length_squared() <= shooting_range * shooting_range:
-		return Vector2.ZERO
+	if not is_instance_valid(target) or _get_shot_offset(target).length() > shooting_range:
+		wander_left = 0.0
+		return super._get_chase_velocity()
 
-	return super._get_chase_velocity()
+	wander_left -= get_physics_process_delta_time()
+	if wander_left <= 0.0:
+		wander_left = wander_interval * randf_range(0.75, 1.25)
+		wander_direction = Vector2.from_angle(randf_range(0.0, TAU))
+	for i in get_slide_collision_count():
+		var normal := get_slide_collision(i).get_normal()
+		if wander_direction.dot(normal) < 0.0:
+			wander_direction = wander_direction.bounce(normal)
+	var speed := move_speed * wander_speed_ratio * (1.0 - weapon_status.slow_fraction)
+	var offset := _get_shot_offset(target)
+	var lookahead := minf(speed * wander_left, shooting_range * 0.5)
+	if (offset - wander_direction * lookahead).length() > shooting_range:
+		wander_direction = offset.normalized().rotated(randf_range(-PI / 3.0, PI / 3.0))
+	return wander_direction * speed
 
 
 func _is_shooting() -> bool:
@@ -76,9 +104,12 @@ func _fire_gumball() -> void:
 		return
 
 	var gumball := Gumball.instantiate() as Bullet
+	gumball.scale = Vector2.ONE * bullet_scale
+	gumball.spin_degrees_per_second = bullet_spin_speed
+	var texture: Texture2D = bullet_textures.pick_random() if not bullet_textures.is_empty() else null
 	get_parent().add_child(gumball)
 	gumball.global_position = muzzle.global_position
-	gumball.launch(self, offset, shot_hit_effect)
+	gumball.launch(self, offset, shot_hit_effect, texture)
 	shot_cooldown = shot_interval
 
 

@@ -3,6 +3,7 @@
 [ext_resource type="Script" uid="uid://c6pyl6w0dl3y" path="res://player/player.gd" id="1_oul6g"]
 [ext_resource type="Texture2D" uid="uid://bssxxgsrx7ad3" path="res://asset/character/major/main_01.png" id="2_rkbax"]
 [ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="5_walk_wobble"]
+[ext_resource type="PackedScene" path="res://main_scene/ground_shadow.tscn" id="6_shadow"]
 
 [sub_resource type="Curve" id="Curve_rkbax"]
 _limits = [-1.0, 1.0, 0.0, 1.0]
@@ -30,6 +31,10 @@ motion_mode = 1
 script = ExtResource("1_oul6g")
 move_speed = 600.0
 max_health = 30
+
+[node name="GroundShadow" parent="." unique_id=1333443269 instance=ExtResource("6_shadow")]
+position = Vector2(9.536743e-07, 96)
+scale = Vector2(1.015625, 0.34146014)
 
 [node name="FootPivot" type="Node2D" parent="." unique_id=951833133]
 position = Vector2(0, 65)

@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://cgig37vntp44f"
+path="res://.godot/imported/ミツキヨ - Blossom Tea Time.mp3-7ce3c7d6469b8fbc0ba6954e4c93fd67.mp3str"
+
+[deps]
+
+source_file="res://bgm/ミツキヨ - Blossom Tea Time.mp3"
+dest_files=["res://.godot/imported/ミツキヨ - Blossom Tea Time.mp3-7ce3c7d6469b8fbc0ba6954e4c93fd67.mp3str"]
+
+[params]
+
+loop=false
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

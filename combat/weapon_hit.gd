@@ -2,7 +2,7 @@ extends Resource
 class_name WeaponHit
 
 @export_range(0, 100, 1) var damage: int = 1
-@export_range(0.0, 1200.0, 5.0) var knockback_speed: float = 250.0
+@export_range(0.0, 4000.0, 5.0) var knockback_speed: float = 250.0
 @export_range(0, 100, 1) var burn_damage_per_second: int = 0
 @export_range(0.0, 20.0, 0.1, "suffix:s") var burn_seconds: float = 0.0
 @export_range(0.0, 1.0, 0.01) var slow_fraction: float = 0.0

@@ -15,6 +15,9 @@ const GUN_SCENES: Array[PackedScene] = [
 	preload("res://weapon/gun.tscn"),
 	preload("res://weapon/mustard_gun.tscn"),
 	preload("res://weapon/mayonnaise_gun.tscn"),
+	preload("res://weapon/pepper.tscn"),
+	preload("res://weapon/toaster_flail.tscn"),
+	preload("res://weapon/sauce_gatling.tscn"),
 ]
 
 @onready var walk_wobble: WalkWobble = $WalkWobble
@@ -23,10 +26,23 @@ const GUN_SCENES: Array[PackedScene] = [
 @onready var body_collision: CollisionShape2D = $CollisionShape2D
 @onready var health: int = max_health
 @onready var weapon_point: Marker2D = $weapon_point
+@onready var ground_shadow: Sprite2D = $GroundShadow
+@onready var shadow_rest_x := ground_shadow.position.x
+@onready var shadow_offset_x := ground_shadow.offset.x
 @onready var knife: Knife = get_node_or_null("Knife") as Knife
 @onready var knife_rest_position: Vector2 = knife.position if knife != null else Vector2.ZERO
 
+signal died
+@export_group("Inventory")
+@export_range(1, 10) var heated_damage := 2
+@export_range(0, 10) var heated_burn := 1
+@export_range(0.1, 10.0) var heated_seconds := 2.0
+var inventory: Array[int] = [0]
+var equipped := -1
+var weapons := {}
+var invincible := false
 var gun: Node2D
+var loose_toast: Node2D
 var gun_index := 0
 var hurt_invulnerability_remaining := 0.0
 var enemy_collision_exceptions: Array[PhysicsBody2D] = []
@@ -35,60 +51,94 @@ var weapon_status := WeaponStatus.new()
 
 
 func _ready() -> void:
-	if knife != null:
-		knife.swing_started.connect(walk_wobble.play_attack)
+	equip(0)
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if event.is_echo():
+	if event.is_echo() or health <= 0:
 		return
-
-	if event.is_action_pressed(&"equip_knife"):
-		_equip_knife()
-	elif event.is_action_pressed(&"equip_ketchup_gun"):
-		_equip_gun()
+	if event.is_action_pressed("equip_knife"):
+		equip(7 if 7 in inventory else 0)
+	elif event.is_action_pressed("next_weapon") or event.is_action_pressed("equip_ketchup_gun"):
+		cycle(1)
+	elif event.is_action_pressed("previous_weapon"):
+		cycle(-1)
 	else:
 		return
-
 	get_viewport().set_input_as_handled()
 
 
-func _equip_knife() -> void:
-	if is_instance_valid(knife):
+func cycle(step: int) -> void:
+	equip(inventory[posmod(inventory.find(equipped) + step, inventory.size())])
+
+
+func obtain(id: int) -> void:
+	if id not in inventory:
+		inventory.append(id)
+	equip(id)
+
+
+func equip(id: int) -> void:
+	if id == equipped or id not in inventory:
 		return
-
-	if is_instance_valid(gun):
-		remove_child(gun)
-		gun.queue_free()
-		gun = null
-
-	knife = KNIFE_SCENE.instantiate() as Knife
-	knife.position = weapon_point.position
-	knife_rest_position = knife.position
-	knife.swing_started.connect(walk_wobble.play_attack)
-	add_child(knife)
-
-
-func _equip_gun() -> void:
-	if is_instance_valid(gun):
-		remove_child(gun)
-		gun.queue_free()
-		gun_index = (gun_index + 1) % GUN_SCENES.size()
+	if weapons.has(equipped):
+		var old: Node2D = weapons[equipped]
+		old.hide()
+		old.process_mode = Node.PROCESS_MODE_DISABLED
+	equipped = id
+	knife = null
+	gun = null
+	if not weapons.has(id):
+		var scene := KNIFE_SCENE if id in [0, 7] else GUN_SCENES[id - 1]
+		var item := scene.instantiate() as Node2D
+		item.position = weapon_point.position
+		add_child(item)
+		weapons[id] = item
+		if item is Knife:
+			item.swing_started.connect(walk_wobble.play_attack)
+			item.swing_started.connect(func(_duration): GameAudio.play_sound("attack"))
+			if id == 7:
+				item.knife_sprite.texture = preload("res://asset/weapon/knife_hand_heated.png")
+				var effect: WeaponHit = item.hitbox.hit_effect.duplicate()
+				effect.damage = heated_damage
+				effect.burn_damage_per_second = heated_burn
+				effect.burn_seconds = heated_seconds
+				item.hitbox.hit_effect = effect
+		else:
+			item.connect(&"shot_fired", walk_wobble.play_attack_with_offset)
+			item.connect(&"shot_fired", func(_duration, _offset): GameAudio.play_sound("attack"))
+	var active: Node2D = weapons[id]
+	active.process_mode = Node.PROCESS_MODE_INHERIT
+	active.visible = id != 5
+	if active is Knife:
+		knife = active
+		knife_rest_position = weapon_point.position
 	else:
-		gun_index = 0
+		gun = active
+		gun_index = id - 1
 
-	if is_instance_valid(knife):
-		remove_child(knife)
-		knife.queue_free()
-		knife = null
 
-	gun = GUN_SCENES[gun_index].instantiate() as Node2D
-	gun.position = weapon_point.position
-	gun.connect(&"shot_fired", walk_wobble.play_attack_with_offset)
-	add_child(gun)
+func _advance_stowed(delta: float) -> void:
+	for id in weapons:
+		if id == equipped:
+			continue
+		var item = weapons[id]
+		if item is Knife:
+			if item.swing_remaining > 0.0:
+				item.hitbox.end_attack()
+				item.recovery_remaining = item.swing_remaining + item.recovery_seconds
+				item.swing_remaining = 0.0
+			item.recovery_remaining = maxf(0, item.recovery_remaining - delta)
+		elif id == 5:
+			item.decay_boost(delta)
+		elif id == 6:
+			item.turns_per_second = move_toward(item.turns_per_second, 0, delta * item.max_turns_per_second / item.spin_down_seconds)
+		else:
+			item.cooldown = maxf(0, item.cooldown - delta)
 
 
 func _physics_process(delta: float) -> void:
+	_advance_stowed(delta)
 	weapon_status.advance(delta)
 	if hurt_invulnerability_remaining > 0.0:
 		hurt_invulnerability_remaining = maxf(0.0, hurt_invulnerability_remaining - delta)
@@ -108,6 +158,10 @@ func _physics_process(delta: float) -> void:
 	var mouse_offset_x := get_global_mouse_position().x - global_position.x
 	if absf(mouse_offset_x) > 2.0:
 		sprite.flip_h = mouse_offset_x > 0.0
+		var mirror := -1.0 if sprite.flip_h else 1.0
+		ground_shadow.flip_h = sprite.flip_h
+		ground_shadow.position.x = shadow_rest_x * mirror
+		ground_shadow.offset.x = shadow_offset_x * mirror
 
 	walk_wobble.update_motion(delta, get_real_velocity().length_squared() > 1.0)
 	if walk_wobble.hurt_remaining <= 0.0 and sprite.texture == hurt_texture:
@@ -116,7 +170,7 @@ func _physics_process(delta: float) -> void:
 
 
 func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> bool:
-	if damage <= 0 or health <= 0 or hurt_invulnerability_remaining > 0.0:
+	if invincible or damage <= 0 or health <= 0 or hurt_invulnerability_remaining > 0.0:
 		return false
 
 	health = maxi(0, health - damage)
@@ -132,6 +186,10 @@ func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> bool:
 
 	if hurt_texture != null:
 		sprite.texture = hurt_texture
+	GameAudio.play_sound("hurt")
+	if health == 0:
+		process_mode = Node.PROCESS_MODE_DISABLED
+		died.emit()
 	return true
 
 
@@ -143,6 +201,16 @@ func _ignore_enemy_collisions() -> void:
 		add_collision_exception_with(enemy)
 		enemy.add_collision_exception_with(self)
 		enemy_collision_exceptions.append(enemy)
+		enemy.tree_exiting.connect(_on_ignored_enemy_exiting.bind(enemy), CONNECT_ONE_SHOT)
+
+
+func _on_ignored_enemy_exiting(enemy: PhysicsBody2D) -> void:
+	# Clear both physics exceptions before the enemy's body is freed.
+	var index := enemy_collision_exceptions.find(enemy)
+	if index >= 0:
+		remove_collision_exception_with(enemy)
+		enemy.remove_collision_exception_with(self)
+		enemy_collision_exceptions.remove_at(index)
 
 
 func _try_restore_body_collision() -> void:
@@ -160,13 +228,16 @@ func _try_restore_body_collision() -> void:
 	for result in overlaps:
 		overlapping_bodies.append(result["collider"])
 
-	for enemy in enemy_collision_exceptions.duplicate():
-		if not is_instance_valid(enemy):
-			enemy_collision_exceptions.erase(enemy)
-		elif enemy not in overlapping_bodies:
+	# Freed enemies cannot be passed to erase() on a typed array.
+	for i in range(enemy_collision_exceptions.size() - 1, -1, -1):
+		var enemy := enemy_collision_exceptions[i]
+		if is_instance_valid(enemy):
+			if enemy in overlapping_bodies:
+				continue
+			enemy.tree_exiting.disconnect(_on_ignored_enemy_exiting.bind(enemy))
 			remove_collision_exception_with(enemy)
 			enemy.remove_collision_exception_with(self)
-			enemy_collision_exceptions.erase(enemy)
+		enemy_collision_exceptions.remove_at(i)
 
 
 func receive_weapon_status(effect: WeaponHit) -> void:

@@ -1,0 +1,20 @@
+[gd_scene format=3]
+
+[sub_resource type="Gradient" id="Gradient_shadow"]
+offsets = PackedFloat32Array(0, 0.48, 0.68, 0.88, 1)
+colors = PackedColorArray(0.23, 0.13, 0.26, 1, 0.23, 0.13, 0.26, 0.94, 0.29, 0.18, 0.32, 0.59, 0.29, 0.18, 0.32, 0.48, 0.29, 0.18, 0.32, 0)
+
+[sub_resource type="GradientTexture2D" id="Texture_shadow"]
+gradient = SubResource("Gradient_shadow")
+width = 128
+height = 128
+fill = 1
+fill_from = Vector2(0.5, 0.5)
+fill_to = Vector2(1, 0.5)
+
+[node name="GroundShadow" type="Sprite2D"]
+z_index = -3
+z_as_relative = false
+texture = SubResource("Texture_shadow")
+offset = Vector2(6, 0)
+modulate = Color(1, 1, 1, 0.38)

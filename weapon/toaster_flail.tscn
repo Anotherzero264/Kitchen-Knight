@@ -1,0 +1,77 @@
+[gd_scene format=3 uid="uid://ba42pv6espsbx"]
+
+[ext_resource type="Script" uid="uid://cshanlekl4rc3" path="res://weapon/toaster_flail.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cr2xhqyf0a3wv" path="res://asset/weapon/plug_hand.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://b1ykj3f3lcye4" path="res://asset/weapon/toaster/toaster_0001.png" id="3"]
+[ext_resource type="Script" uid="uid://yk3qcwy4tf85" path="res://combat/attack_area.gd" id="4"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="5"]
+[ext_resource type="Texture2D" uid="uid://dpp8ru4qeouw4" path="res://asset/weapon/wire.png" id="6_wire"]
+[ext_resource type="Shader" uid="uid://xxo512eaxtm3" path="res://weapon/toaster_wire.gdshader" id="7_wire_shader"]
+
+[sub_resource type="Resource" id="Hit"]
+script = ExtResource("5")
+damage = 4
+knockback_speed = 600.0
+
+[sub_resource type="ShaderMaterial" id="Material_wire"]
+shader = ExtResource("7_wire_shader")
+
+[sub_resource type="CircleShape2D" id="Head"]
+radius = 57.0
+
+[node name="ToasterFlail" type="Node2D" unique_id=1216504456]
+z_index = 20
+script = ExtResource("1")
+boost_per_shot = 0.85
+pickup_radius = 200.0
+cord_stiffness = 0.05
+turns_per_second = 1.3
+head_inertia = 2.5
+hit_effect = SubResource("Hit")
+
+[node name="Cord" type="Line2D" parent="." unique_id=1858899885]
+z_index = 1
+material = SubResource("Material_wire")
+width = 13.0
+texture = ExtResource("6_wire")
+texture_mode = 2
+joint_mode = 2
+begin_cap_mode = 2
+end_cap_mode = 2
+antialiased = true
+
+[node name="Head" type="CharacterBody2D" parent="." unique_id=1463414501]
+collision_layer = 0
+collision_mask = 8
+motion_mode = 1
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Head" unique_id=407123056]
+shape = SubResource("Head")
+
+[node name="Toaster" type="Sprite2D" parent="Head" unique_id=821612717]
+texture = ExtResource("3")
+offset = Vector2(11, -47)
+
+[node name="CordSocket" type="Marker2D" parent="Head" unique_id=1873191176]
+position = Vector2(51, 20)
+
+[node name="ToastExit" type="Marker2D" parent="Head" unique_id=89760829]
+position = Vector2(0, -44)
+
+[node name="AttackArea" type="Area2D" parent="Head" unique_id=1426865388]
+collision_layer = 0
+monitoring = false
+monitorable = false
+script = ExtResource("4")
+
+[node name="CollisionShape2D" type="CollisionShape2D" parent="Head/AttackArea" unique_id=104679022]
+shape = SubResource("Head")
+
+[node name="Plug" type="Sprite2D" parent="." unique_id=544053961]
+z_index = 2
+texture = ExtResource("2")
+offset = Vector2(1, -3)
+flip_v = true
+
+[node name="CordExit" type="Marker2D" parent="Plug" unique_id=1494555398]
+position = Vector2(1, 4)
