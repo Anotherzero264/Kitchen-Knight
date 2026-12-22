@@ -150,3 +150,4 @@ res://enemy/fish_sauce_trail.gd
 res://weapon/gatling_aura.gdshader
 res://main_scene/rooms.tscn
 res://main_scene/cheese_counter.gd
+res://combat/burn_flame.gd

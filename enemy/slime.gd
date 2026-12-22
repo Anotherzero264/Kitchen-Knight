@@ -28,6 +28,17 @@ var pepper_fx_cooldown := 0.0
 @export_range(1.0, 500.0, 1.0) var separation_radius := 240.0
 @export_range(0.0, 3.0, 0.05) var separation_strength := 1.35
 @export_range(0.0, 1500.0, 10.0) var hit_recoil_speed := 650.0
+@export_group("Burn Particles")
+@export_range(1.0, 30.0, 0.5) var burn_particle_rate := 5.0
+@export_range(0.2, 5.0, 0.05) var burn_particle_lifetime := 1.6
+@export_range(5.0, 80.0, 1.0) var burn_particle_min_size := 16.0
+@export_range(5.0, 100.0, 1.0) var burn_particle_max_size := 34.0
+@export_range(0.0, 150.0, 1.0) var burn_particle_spread := 35.0
+@export_range(0.0, 150.0, 1.0) var burn_particle_rise_speed := 38.0
+@export_range(0.0, 100.0, 1.0) var burn_particle_head_gap := 22.0
+@export_range(1.0, 3.0, 0.05) var burn_flash_scale := 1.45
+@export_range(0.05, 0.6, 0.01) var burn_flash_seconds := 0.18
+@export_group("")
 @export_range(1.0, 10000.0, 100.0) var hit_recoil_deceleration := 2600.0
 
 @onready var player := get_tree().get_first_node_in_group(&"player") as Node2D
@@ -73,6 +84,8 @@ func _physics_process(delta: float) -> void:
 
 	var burn_damage := weapon_status.advance(delta)
 	if burn_damage > 0:
+		if is_instance_valid(burn_flame):
+			burn_flame.flash()
 		GameAudio.play_sound("敌人灼烧跳伤", "", 80)
 		receive_weapon_hit(burn_damage, Vector2.ZERO)
 		if health <= 0:
