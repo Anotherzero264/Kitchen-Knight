@@ -25,7 +25,9 @@ func _ready() -> void:
 	BackgroundMusic.play_menu_music()
 	for button in buttons:
 		base_scales[button] = button.scale
-		button.pressed.connect(GameAudio.play_sound.bind("confirm"))
+		button.mouse_entered.connect(GameAudio.play_sound.bind("按钮悬停", "", 60))
+		if button != $SettingsButton:
+			button.pressed.connect(GameAudio.play_sound.bind("开始游戏" if button == start_button else "退出游戏", "按钮确认"))
 		button.pivot_offset = button.size * 0.5
 		button.resized.connect(func(): button.pivot_offset = button.size * 0.5)
 		button.mouse_entered.connect(_update_button.bind(button))

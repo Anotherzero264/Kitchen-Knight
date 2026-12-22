@@ -453,6 +453,7 @@ func _get_texture_outlines(texture: Texture2D) -> Array:
 
 
 func _travel(direction: Vector2i) -> void:
+	GameAudio.play_sound("切换房间")
 	transitioning = true
 	get_tree().paused = true
 	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
@@ -513,6 +514,8 @@ func _enter(direction: Vector2i, spawn_position := Vector2.ZERO) -> void:
 				enemy.move_speed = food_move_speed
 		if remaining == 0:
 			_complete()
+		else:
+			GameAudio.play_sound("战斗开始")
 	_update_exits()
 
 
@@ -569,13 +572,14 @@ func _complete() -> void:
 				_drop(sauces.pop_back(), Vector2.ZERO)
 		2: _drop(4, Vector2.ZERO)
 		3: _drop(-2, Vector2.ZERO)
-	GameAudio.play_sound("clear")
+	GameAudio.play_sound("清空房间")
 	_update_exits()
 	if room == last_room() and player.health > 0:
 		hud.finish(true)
 
 
 func _drop(id: int, pos: Vector2) -> void:
+	GameAudio.play_sound({-1:"金币掉落", -2:"爱心掉落"}.get(id, "武器掉落"), "", 50)
 	var node := Node2D.new()
 	node.position = toast_landing_point(pos)
 	node.z_index = 2
@@ -631,7 +635,7 @@ func _collect(delta: float) -> void:
 func _take(drop: Dictionary) -> void:
 	loot.erase(drop)
 	drop.node.queue_free()
-	GameAudio.play_sound("pickup")
+	GameAudio.play_sound({-1:"拾取金币", -2:"拾取爱心"}.get(drop.id, "拾取武器"), "拾取物品")
 
 
 func heal() -> void:
@@ -675,7 +679,7 @@ func buy(id: int) -> void:
 				player.inventory.erase(sauce)
 		if id == 7:
 			player.inventory.erase(0)
-	GameAudio.play_sound("buy")
+	GameAudio.play_sound({-2:"购买回血", 6:"合成加特林", 7:"升级菜刀"}.get(id, "购买成功"), "购买成功")
 
 
 func jump(index: int) -> void:

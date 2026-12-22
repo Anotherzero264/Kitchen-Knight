@@ -41,6 +41,7 @@ var weapon_status := WeaponStatus.new()
 var was_moving := false
 var burger_bites := 0
 var pepper_slow := 0.0
+var sound_prefix := "史莱姆"
 var pepper_damage := 0.0
 
 
@@ -64,6 +65,7 @@ func _physics_process(delta: float) -> void:
 
 	var burn_damage := weapon_status.advance(delta)
 	if burn_damage > 0:
+		GameAudio.play_sound("敌人灼烧跳伤", "", 80)
 		receive_weapon_hit(burn_damage, Vector2.ZERO)
 		if health <= 0:
 			return
@@ -94,7 +96,10 @@ func _physics_process(delta: float) -> void:
 	if moving and not was_moving and is_zero_approx(walk_wobble.progress):
 		walk_wobble.progress = randf()
 
+	var previous_progress := walk_wobble.progress
 	walk_wobble.update_motion(delta, moving)
+	if moving and sound_prefix != "鱼" and walk_wobble.progress < previous_progress and knockback_left <= 0.0:
+		GameAudio.play_sound(sound_prefix + "移动", "", 100)
 	was_moving = moving
 	_update_facing()
 
@@ -188,7 +193,7 @@ func _play_hit_reaction() -> void:
 	if hurt_animation_cooldown > 0.0:
 		return
 	walk_wobble.play_hurt()
-	GameAudio.play_sound("hit")
+	GameAudio.play_sound(sound_prefix + "受击", "敌人受击", 40)
 	hurt_animation_cooldown = maxf(walk_wobble.hurt_seconds, hurt_animation_interval)
 
 
@@ -206,11 +211,15 @@ func _set_knockback(impulse_velocity: Vector2) -> void:
 
 func receive_weapon_status(effect: WeaponHit) -> void:
 	if health > 0:
+		if effect.burn_damage_per_second > 0 and effect.burn_seconds > 0.0 and weapon_status.burn_remaining <= 0.0:
+			GameAudio.play_sound("敌人着火", "", 60)
+		if effect.slow_fraction > 0.0 and effect.slow_seconds > 0.0 and weapon_status.slow_remaining <= 0.0:
+			GameAudio.play_sound("敌人被减速", "", 60)
 		weapon_status.apply(effect)
 
 
 func _play_death() -> void:
-	GameAudio.play_sound("death")
+	GameAudio.play_sound(sound_prefix + "死亡", "敌人死亡")
 	set_physics_process(false)
 	remove_from_group(&"enemy")
 	set_deferred("collision_layer", 0)

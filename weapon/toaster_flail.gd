@@ -140,6 +140,8 @@ func _physics_process(delta: float) -> void:
 	var held := Input.is_action_pressed(&"shoot")
 	if held and not spinning:
 		shot_fired.emit(0.22, 0.0)
+	if spinning and not held:
+		GameAudio.play_sound("面包机松手")
 	spinning = held
 	swing_aim = global_position.direction_to(get_global_mouse_position())
 	if not spinning:
@@ -189,6 +191,7 @@ func decay_boost(delta: float) -> void:
 
 
 func _eject_toast() -> void:
+	GameAudio.play_sound("弹出面包")
 	var radial := global_position.direction_to(head.global_position)
 	var tangent := radial.rotated(PI / 2.0 if clockwise else -PI / 2.0)
 	var slice := LooseToast.new()
@@ -298,6 +301,8 @@ func _integrate_head(anchor: Vector2, anchor_velocity: Vector2, hand_velocity: V
 		var approach := head.velocity.dot(normal)
 		if approach < 0.0:
 			head.velocity -= normal * approach * (1.0 + wall_bounce)
+			if impact_left <= 0.0 and -approach >= min_hit_speed:
+				GameAudio.play_sound("面包机撞墙", "", 100)
 			impact_left = 0.09
 
 
@@ -323,6 +328,7 @@ func _scan_impact() -> void:
 		struck = true
 		strike_point = head.global_position + normal * 55.0
 	if struck:
+		GameAudio.play_sound("面包机命中", "", 50)
 		head.velocity *= 1.0 - 0.37 / head_inertia
 		hitstop_left = hitstop_seconds
 		flash_left = 0.115

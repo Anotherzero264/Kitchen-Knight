@@ -40,6 +40,7 @@ func _physics_process(delta: float) -> void:
 
 	var motion := direction * speed * delta
 	if _hits_obstacle(motion):
+		GameAudio.play_sound("泡泡糖撞墙" if attack_area.target_group == &"player" else "酱汁撞墙", "", 40)
 		_expire()
 		return
 	global_position += motion
@@ -63,6 +64,7 @@ func _hits_obstacle(motion: Vector2) -> bool:
 
 
 func _on_enemy_hit(_enemy: Node2D, _offset: Vector2) -> void:
+	GameAudio.play_sound("泡泡糖命中" if attack_area.target_group == &"player" else "酱汁命中", "", 40)
 	_expire()
 
 

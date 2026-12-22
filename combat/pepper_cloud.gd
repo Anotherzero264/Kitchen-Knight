@@ -40,6 +40,7 @@ func _physics_process(delta: float) -> void:
 	material.set_shader_parameter("coarse_progress", minf(age / coarse_fall_seconds, 1.0))
 	material.set_shader_parameter("fine_progress", minf(age / fine_fall_seconds, 1.0))
 	if age >= settling_seconds:
+		GameAudio.play_sound("胡椒消散")
 		queue_free()
 	if step <= 0.0:
 		return

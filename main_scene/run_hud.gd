@@ -113,6 +113,7 @@ func _input(event: InputEvent) -> void:
 		if backdrop.visible:
 			resume()
 		else:
+			GameAudio.play_sound("暂停游戏")
 			_menu("暂停")
 			_button("继续游戏",resume)
 			_button("设置",_settings)
@@ -151,12 +152,16 @@ func _button(value: String, action: Callable, enabled := true) -> void:
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var color: Color = {"normal":"885040","hover":"ad6040","pressed":"713933","disabled":"503839","focus":"00000000"}[state]
 		btn.add_theme_stylebox_override(state,_style(color,10))
-	btn.pressed.connect(GameAudio.play_sound.bind("confirm"))
+	btn.mouse_entered.connect(GameAudio.play_sound.bind("按钮悬停", "", 60))
+	if value != "设置" and value != "继续游戏":
+		var sound := value if value in ["重新开始", "返回主菜单"] else "按钮确认"
+		btn.pressed.connect(GameAudio.play_sound.bind(sound, "按钮确认"))
 	btn.pressed.connect(action)
 	box.add_child(btn)
 
 
 func resume() -> void:
+	GameAudio.play_sound("继续游戏", "按钮确认")
 	backdrop.hide()
 	get_tree().paused = false
 
@@ -170,6 +175,7 @@ func finish(won: bool) -> void:
 	if ended:
 		return
 	ended = true
+	GameAudio.play_sound("挑战成功" if won else "挑战失败")
 	_menu("挑战成功" if won else "挑战失败")
 	_label("清房 %d    ·    金币 %d" % [game.cleared.size(),game.coins])
 	_end_buttons()

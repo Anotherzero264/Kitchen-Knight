@@ -219,6 +219,8 @@ func _duration(clip: StringName) -> float:
 
 
 func _ready() -> void:
+	sound_prefix = "鱼"
+	GameAudio.play_sound("鱼出场")
 	add_to_group("fish_boss")
 	normal_frames = fish.sprite_frames
 	if shield > 0.0 and sauce_frames:
@@ -301,6 +303,7 @@ func _swap_frames(frames: SpriteFrames) -> void:
 
 
 func _break_shell() -> void:
+	GameAudio.play_sound("鱼破盾")
 	fish.material.set_shader_parameter(&"break_flash", 0.62)
 	create_tween().tween_property(fish.material, "shader_parameter/break_flash", 0.0, 0.11)
 	var body := $CollisionPolygon2D as CollisionPolygon2D
@@ -343,6 +346,8 @@ func _damage_health(amount: float) -> void:
 
 
 func _begin_chase() -> void:
+	if phase in [Phase.DRIFT, Phase.RECOAT]:
+		GameAudio.play_sound("鱼起身")
 	flop_duration = 0.0
 	phase = Phase.CHASE
 	time_left = randf_range(chase_min, maxf(chase_min, chase_max))
@@ -367,7 +372,10 @@ func _physics_process(delta: float) -> void:
 	var walking := phase == Phase.CHASE and rise_left <= 0.0
 	var weight := clampf(get_real_velocity().length() / maxf(move_speed, 1.0), 0.0, 1.0) if walking else 0.0
 	walk_weight = move_toward(walk_weight, weight, delta * 6.0)
+	var previous_step := floori(walk_phase * 2)
 	walk_phase = fposmod(walk_phase + delta * walk_weight / walk_cycle, 1.0)
+	if walking and previous_step != floori(walk_phase * 2):
+		GameAudio.play_sound("鱼脚步")
 	flop_elapsed += delta
 	if flip_time >= 0.0:
 		flip_time += delta
@@ -382,6 +390,7 @@ func _physics_process(delta: float) -> void:
 		if time_left <= 0.0:
 			if phase == Phase.CHASE:
 				if recoat_pending and shield <= 0.0:
+					GameAudio.play_sound("鱼恢复小跳")
 					phase = Phase.RECOAT_LOWER
 					time_left = lower_seconds
 					drive_velocity = Vector2.ZERO
@@ -389,6 +398,7 @@ func _physics_process(delta: float) -> void:
 					recoat_pending = false
 					recovery_dash = max_shield > 0.0 and shield <= 0.0 and sauce_frames != null
 					dashes_left = recoat_dash_count if recovery_dash else dash_count
+					GameAudio.play_sound("鱼冲刺准备")
 					phase = Phase.AIM
 					time_left = windup_seconds
 				knockback_left = 0.0
@@ -410,9 +420,14 @@ func _physics_process(delta: float) -> void:
 			flip_time = -1.0
 			recoat_flipped = false
 		flop_duration = recoat_flop_seconds * recoat_time_scale
+		for beat in 3:
+			var beat_time := round_index * interval + slap_times[beat] * flop_duration
+			if elapsed - delta < beat_time and elapsed >= beat_time and recoat_left > 0.0:
+				GameAudio.play_sound("鱼恢复拍地", "鱼扑腾")
 		flop_elapsed = local_time
 		_expand_recoat_pool()
 		if round_index < recoat_flop_rounds - 1 and local_time >= flop_duration and not recoat_flipped:
+			GameAudio.play_sound("鱼翻身")
 			recoat_flipped = true
 			flip_time = 0.0
 			flip_to_left = not fish.flip_h
@@ -422,6 +437,7 @@ func _physics_process(delta: float) -> void:
 		if recoat_left <= 0.0:
 			_update_sauce_phase()
 			if sauce_amount >= 0.999:
+				GameAudio.play_sound("鱼恢复完成")
 				shield = max_shield
 				recovery_dash = false
 				_begin_chase()
@@ -451,6 +467,8 @@ func _physics_process(delta: float) -> void:
 			# Preserve tangential speed and soften the normal impact.
 			wall_normal = hit.get_normal()
 			var impact := -drive_velocity.dot(wall_normal)
+			if impact > rise_speed:
+				GameAudio.play_sound("鱼撞墙", "", 180)
 			drive_velocity = drive_velocity.slide(wall_normal)
 			if phase == Phase.DASH and dashes_left > 1 and heading.dot(wall_normal) < 0:
 				# Carry a head-on impact into the turn instead of bouncing backwards.
@@ -483,6 +501,7 @@ func _physics_process(delta: float) -> void:
 		if blocked or spent or dash_travelled >= dash_distance or _wall_ahead(delta):
 			dashes_left -= 1
 			yaw_speed = 0.0
+			GameAudio.play_sound("鱼漂移")
 			phase = Phase.DRIFT
 			turn_elapsed = 0.0
 			slap_turn_left = 0.0
@@ -580,6 +599,7 @@ func _expand_recoat_pool() -> void:
 
 
 func _begin_recoat() -> void:
+	GameAudio.play_sound("鱼恢复落地")
 	recoat_pool = {}
 	recoat_pending = false
 	phase = Phase.RECOAT
@@ -610,6 +630,7 @@ func _wall_ahead(delta: float) -> bool:
 
 
 func _start_dash(aim: Vector2) -> void:
+	GameAudio.play_sound("鱼冲刺")
 	flop_elapsed = 0.0
 	flop_duration = dash_flop_seconds if phase == Phase.DRIFT else 0.0
 	next_slap = 0
@@ -695,6 +716,7 @@ func _apply_slaps() -> void:
 			_turn_slap(turn_impulse)
 		return
 	while next_slap < 3 and flop_elapsed >= slap_times[next_slap] * flop_duration:
+		GameAudio.play_sound("鱼扑腾")
 		var strength := 1.0 if next_slap == 0 else (0.58 if next_slap == 1 else 0.24)
 		if phase == Phase.DASH:
 			var impulse := dash_speed * relaunch_ratio if next_slap == 0 else flop_impulse * strength
@@ -809,6 +831,7 @@ func _update_facing() -> void:
 		# Commit to one slap even if steering oscillates around vertical.
 		if flip_time < 0.0 and fish.flip_h != left and absf(facing.x) > 0.04:
 			flip_time = 0.0
+			GameAudio.play_sound("鱼翻身")
 			flip_slap_pending = true
 			flip_to_left = left
 		if flip_time >= 0.0:

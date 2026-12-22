@@ -44,12 +44,17 @@ func _ready() -> void:
 	resolution.editable = get_window().mode == Window.MODE_WINDOWED
 	window_mode.value_changed.connect(_update_window_label)
 	resolution.value_changed.connect(_update_resolution_label)
+	for button in [close_button, apply_button]:
+		button.mouse_entered.connect(GameAudio.play_sound.bind("按钮悬停", "", 60))
+	for slider in [volume_slider, music_slider, sfx_slider, window_mode, resolution]:
+		slider.value_changed.connect(func(_value): GameAudio.play_sound("调整滑条", "", 65))
 	close_button.pressed.connect(close)
 	apply_button.pressed.connect(_apply_settings)
 	hide()
 
 
 func open() -> void:
+	GameAudio.play_sound("打开设置", "按钮确认")
 	if slide_tween:
 		slide_tween.kill()
 	closing = false
@@ -72,6 +77,7 @@ func close() -> void:
 	if closing:
 		return
 	closing = true
+	GameAudio.play_sound("关闭设置")
 	if slide_tween:
 		slide_tween.kill()
 	slide_tween = create_tween().set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN)
@@ -110,4 +116,4 @@ func _apply_settings() -> void:
 	selected_resolution = resolutions[int(resolution.value)]
 	GameAudio.apply_settings(WINDOW_MODES[int(window_mode.value)], selected_resolution,
 		[volume_slider.value, music_slider.value, sfx_slider.value])
-	GameAudio.play_sound("confirm")
+	GameAudio.play_sound("应用设置", "按钮确认")

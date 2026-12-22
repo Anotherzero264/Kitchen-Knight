@@ -37,6 +37,7 @@ func launch(source: CharacterBody2D, destination: Vector2, duration: float, radi
 	slice.rotation = 0.0
 	slice.z_index = 0
 	landed = true
+	GameAudio.play_sound("面包落地")
 
 
 func _physics_process(delta: float) -> void:
@@ -47,9 +48,11 @@ func _physics_process(delta: float) -> void:
 		queue_free()
 		return
 	if global_position.distance_to(player.global_position) <= pickup_radius:
+		GameAudio.play_sound("捡回面包")
 		player.loose_toast = null
 		queue_free()
 	elif reload_left <= 0.0:
+		GameAudio.play_sound("面包自动恢复")
 		player.loose_toast = null
 		set_physics_process(false)
 		add_to_group(&"fading_toast")

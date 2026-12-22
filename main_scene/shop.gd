@@ -59,6 +59,7 @@ func welcome(first_visit: bool) -> void:
 
 
 func _say(line: String) -> void:
+	GameAudio.play_sound("店主说话")
 	reply = line
 	reply_left = reply_seconds
 
@@ -80,7 +81,10 @@ func _process(delta: float) -> void:
 	if not is_visible_in_tree() or not is_node_ready():
 		return
 	if game:
+		var previous := selected
 		selected = nearest() if game.remaining == 0 else 0
+		if selected != 0 and selected != previous:
+			GameAudio.play_sound("靠近商品", "", 100)
 		reply_left = maxf(0, reply_left - delta)
 		keeper.flip_h = game.player.global_position.x > keeper.global_position.x
 		var display := [selected,reply if reply_left > 0 else "",game.coins,game.player.health,game.player.inventory.duplicate()]
@@ -113,6 +117,7 @@ func purchase_nearest() -> void:
 		_say(greeting)
 		return
 	if not game.can_buy(id):
+		GameAudio.play_sound("购买失败")
 		_say(_reason(id))
 		return
 	game.buy(id)

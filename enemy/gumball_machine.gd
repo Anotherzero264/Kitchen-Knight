@@ -36,6 +36,10 @@ var wander_direction := Vector2.ZERO
 var wander_left := 0.0
 
 
+func _init() -> void:
+	sound_prefix = "泡泡糖机"
+
+
 func _physics_process(delta: float) -> void:
 	super._physics_process(delta)
 	if health <= 0:
@@ -109,6 +113,7 @@ func _fire_gumball() -> void:
 	var texture: Texture2D = bullet_textures.pick_random() if not bullet_textures.is_empty() else null
 	get_parent().add_child(gumball)
 	gumball.global_position = muzzle.global_position
+	GameAudio.play_sound("泡泡糖机发射")
 	gumball.launch(self, offset, shot_hit_effect, texture)
 	shot_cooldown = shot_interval
 

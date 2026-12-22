@@ -48,6 +48,8 @@ var hurt_invulnerability_remaining := 0.0
 var enemy_collision_exceptions: Array[PhysicsBody2D] = []
 var knockback_velocity := Vector2.ZERO
 var weapon_status := WeaponStatus.new()
+var in_sauce := false
+const ATTACK_SOUNDS := ["菜刀挥砍", "番茄酱发射", "芥末酱发射", "蛋黄酱发射", "撒胡椒粉", "面包机起甩", "加特林射击", "升级菜刀挥砍"]
 
 
 func _ready() -> void:
@@ -57,6 +59,7 @@ func _ready() -> void:
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_echo() or health <= 0:
 		return
+	var previous := equipped
 	if event.is_action_pressed("equip_knife"):
 		equip(7 if 7 in inventory else 0)
 	elif event.is_action_pressed("next_weapon") or event.is_action_pressed("equip_ketchup_gun"):
@@ -65,6 +68,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		cycle(-1)
 	else:
 		return
+	if previous != equipped:
+		GameAudio.play_sound("切换武器")
 	get_viewport().set_input_as_handled()
 
 
@@ -96,7 +101,10 @@ func equip(id: int) -> void:
 		weapons[id] = item
 		if item is Knife:
 			item.swing_started.connect(walk_wobble.play_attack)
-			item.swing_started.connect(func(_duration): GameAudio.play_sound("attack"))
+			item.swing_started.connect(func(_duration): GameAudio.play_sound(ATTACK_SOUNDS[id], "武器攻击"))
+			item.hitbox.enemy_hit.connect(func(_enemy, _offset):
+				GameAudio.play_sound("升级菜刀命中" if id == 7 else "菜刀命中", "", 50)
+			)
 			if id == 7:
 				item.knife_sprite.texture = preload("res://asset/weapon/knife_hand_heated.png")
 				var effect: WeaponHit = item.hitbox.hit_effect.duplicate()
@@ -106,7 +114,7 @@ func equip(id: int) -> void:
 				item.hitbox.hit_effect = effect
 		else:
 			item.connect(&"shot_fired", walk_wobble.play_attack_with_offset)
-			item.connect(&"shot_fired", func(_duration, _offset): GameAudio.play_sound("attack"))
+			item.connect(&"shot_fired", func(_duration, _offset): GameAudio.play_sound(ATTACK_SOUNDS[id], "武器攻击"))
 	var active: Node2D = weapons[id]
 	active.process_mode = Node.PROCESS_MODE_INHERIT
 	active.visible = id != 5
@@ -147,9 +155,13 @@ func _physics_process(delta: float) -> void:
 		var direction := Input.get_vector(
 			"move_left", "move_right", "move_up", "move_down"
 		)
-		var slow := weapon_status.slow_fraction
+		var sauce_slow := 0.0
 		for trail in get_tree().get_nodes_in_group(&"fish_sauce_trails"):
-			slow = maxf(slow, trail.slow_at(ground_shadow.global_position))
+			sauce_slow = maxf(sauce_slow, trail.slow_at(ground_shadow.global_position))
+		if in_sauce != (sauce_slow > 0.0):
+			in_sauce = sauce_slow > 0.0
+			GameAudio.play_sound("踩入酱汁" if in_sauce else "离开酱汁", "", 100)
+		var slow := maxf(sauce_slow, weapon_status.slow_fraction)
 		velocity = direction * move_speed * (1.0 - slow)
 	else:
 		velocity = knockback_velocity
@@ -166,7 +178,11 @@ func _physics_process(delta: float) -> void:
 		ground_shadow.position.x = shadow_rest_x * mirror
 		ground_shadow.offset.x = shadow_offset_x * mirror
 
-	walk_wobble.update_motion(delta, get_real_velocity().length_squared() > 1.0)
+	var moving := get_real_velocity().length_squared() > 1.0
+	var previous_step := floori(walk_wobble.progress * 2)
+	walk_wobble.update_motion(delta, moving)
+	if moving and knockback_velocity.is_zero_approx() and previous_step != floori(walk_wobble.progress * 2):
+		GameAudio.play_sound("玩家脚步")
 	if walk_wobble.hurt_remaining <= 0.0 and sprite.texture == hurt_texture:
 		sprite.texture = rest_texture
 	_update_knife_bob()
@@ -189,7 +205,7 @@ func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> bool:
 
 	if hurt_texture != null:
 		sprite.texture = hurt_texture
-	GameAudio.play_sound("hurt")
+	GameAudio.play_sound("玩家死亡" if health == 0 else "玩家受伤", "玩家受伤")
 	if health == 0:
 		process_mode = Node.PROCESS_MODE_DISABLED
 		died.emit()
@@ -245,6 +261,8 @@ func _try_restore_body_collision() -> void:
 
 func receive_weapon_status(effect: WeaponHit) -> void:
 	if health > 0:
+		if weapon_status.slow_remaining <= 0.0 and effect.slow_fraction > 0.0 and effect.slow_seconds > 0.0:
+			GameAudio.play_sound("玩家被减速")
 		weapon_status.apply_slow(effect)
 
 

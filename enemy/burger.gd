@@ -34,6 +34,7 @@ var growth_tween: Tween
 
 
 func _ready() -> void:
+	sound_prefix = "汉堡"
 	if walk_wobble.attack_curve == null:
 		walk_wobble.attack_curve = DEFAULT_BITE_CURVE
 		walk_wobble.attack_strength = 0.10
@@ -155,10 +156,12 @@ func _scan_bite() -> void:
 	if health <= 0:
 		return
 
+	GameAudio.play_sound("汉堡咬合")
 	bite_area.position.x = -bite_offset_x if animated_sprite.flip_h else bite_offset_x
 	var food := _find_food(bite_area.get_targets_in_shape(&"burger_food"))
 	if food != null:
 		if food.take_burger_bite():
+			GameAudio.play_sound("汉堡吞食")
 			meals_eaten += 1
 			growth_pending = true
 			if animated_sprite.animation != &"bite":

@@ -127,7 +127,10 @@ func _process(delta: float) -> void:
 	var firing := Input.is_action_pressed(&"shoot")
 	var target_speed := max_turns_per_second if firing else 0.0
 	var ramp_time := spin_up_seconds if firing else spin_down_seconds
+	var rotating := turns_per_second > 0.0
 	turns_per_second = move_toward(turns_per_second, target_speed, max_turns_per_second * delta / ramp_time)
+	if rotating != (turns_per_second > 0.0):
+		GameAudio.play_sound("加特林停转" if rotating else "加特林启动")
 	rotor_angle += turns_per_second * TAU * delta
 	if firing:
 		firing_progress += turns_per_second * shots_per_turn * delta

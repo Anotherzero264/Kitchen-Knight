@@ -12,6 +12,10 @@ var restart_dash_cycle := false
 var current_dash_velocity := Vector2.ZERO
 
 
+func _init() -> void:
+	sound_prefix = "薄荷史莱姆"
+
+
 func _physics_process(delta: float) -> void:
 	current_dash_velocity = Vector2.ZERO
 	super._physics_process(delta)
@@ -20,6 +24,7 @@ func _physics_process(delta: float) -> void:
 
 	var reflected_velocity := MotionBounce.reflect_after_slide(self, dash_velocity)
 	if not reflected_velocity.is_equal_approx(dash_velocity):
+		GameAudio.play_sound("薄荷碰撞反弹", "", 80)
 		dash_velocity = reflected_velocity * dash_bounce_multiplier
 		restart_dash_cycle = true
 
@@ -55,6 +60,7 @@ func _get_chase_velocity() -> Vector2:
 	):
 		return chase_velocity
 
+	GameAudio.play_sound("薄荷冲刺")
 	dash_armed = false
 	var direction := global_position.direction_to(player.global_position)
 	var speed := move_speed * crawl_fast_multiplier
