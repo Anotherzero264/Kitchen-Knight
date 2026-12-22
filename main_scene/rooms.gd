@@ -9,6 +9,13 @@ const Encounter = preload("res://main_scene/encounter.gd")
 const WeaponInfo = preload("res://main_scene/weapon_info.gd")
 const HEART = preload("res://asset/frame/heart_01.png")
 const HALF := Vector2(1160, 600)
+const ROOM_SIZES := [Vector2i.ONE, Vector2i(2,1), Vector2i(1,2), Vector2i(2,2)]
+const ROOM_SCENES := [
+	preload("res://main_scene/normal_room.tscn"),
+	preload("res://main_scene/wide_room.tscn"),
+	preload("res://main_scene/tall_room.tscn"),
+	preload("res://main_scene/large_room.tscn"),
+]
 const DOOR_HALF := 155.0
 const DIRECTIONS: Array[Vector2i] = [Vector2i.UP, Vector2i.DOWN, Vector2i.LEFT, Vector2i.RIGHT]
 const BLOCK_NAMES := {
@@ -21,12 +28,14 @@ const WALL_NAMES := {
 }
 
 @export_group("Run")
-@export var first_floor: Array[Encounter]
-@export var second_floor: Array[Encounter]
+@export var before_shop: Array[Encounter]
+@export var after_shop: Array[Encounter]
 @export var final_encounter: Encounter
 @export var catalog: Array[WeaponInfo]
 ## 0 每局随机，其余值固定房间布局和酱料顺序。
 @export var map_seed := 0
+## 只影响扩展方向，0 表示立即跟随。
+@export_range(0, 30, 0.5) var camera_follow_speed := 9.0
 @export var randomize_layout := true
 @export var debug_tools := false
 @export_range(1, 1000) var debug_coins := 30
@@ -39,7 +48,14 @@ const WALL_NAMES := {
 @export_range(0, 1, 0.01) var fade_in := 0.22
 @export_group("Loot")
 @export_range(0, 1, 0.01) var coin_chance := 0.55
+## 满血时敌人掉落爱心的概率。设为 0 关闭随机爱心。
 @export_range(0, 1, 0.01) var heart_chance := 0.12
+## 低血量时的掉率上限。设为与基础概率相同可关闭动态加成。
+@export_range(0, 1, 0.01) var low_health_heart_chance := 0.48
+## 剩余血量比例达到或低于该值时使用最高掉率。
+@export_range(0, 0.95, 0.01) var low_health_ratio := 0.2
+## 1 为线性增长，越大则加成越集中在低血量阶段。
+@export_range(0.1, 5, 0.1) var heart_chance_exponent := 2.0
 @export_range(1, 50) var coin_value := 1
 @export_range(1, 20) var heal_amount := 1
 @export_range(0, 100) var heal_price := 3
@@ -64,6 +80,12 @@ const WALL_NAMES := {
 @onready var black: ColorRect = $Overlay/Black
 @onready var floor_art: Node2D = $Floor
 @onready var normal_room: Node2D = $NormalRoom
+@onready var camera: Camera2D = $Camera2D
+@onready var camera_home := camera.position
+var half_size := HALF
+var door_centers: Dictionary[Vector2i, Vector2] = {}
+var door_blocks: Dictionary[Vector2i, Node2D] = {}
+var active_type := 0
 @onready var walls: StaticBody2D = $NormalRoom/Walls
 var toaster_walls: StaticBody2D
 var room_positions: Array[Vector2i] = []
@@ -76,13 +98,11 @@ var remaining := 0
 var transitioning := false
 
 
-var stage := 1
 var coins := 0
 var layout_rng := RandomNumberGenerator.new()
 var run_seed: int
-var encounters: Array[Encounter]
 var sauces: Array[int] = []
-var loot_root := Node2D.new()
+@onready var loot_root := Node2D.new()
 var loot: Array[Dictionary] = []
 var nearby: Dictionary = {}
 var visited: Array[int] = []
@@ -92,26 +112,10 @@ var visited: Array[int] = []
 func _ready() -> void:
 	BackgroundMusic.play_gameplay_music()
 	floor_art.draw.connect(_draw_floor)
-	_setup_door_collisions()
-	_setup_toaster_walls()
-	_setup_projectile_obstacles()
-	_setup_scenery_shadows()
 	player.died.connect(hud.finish.bind(false))
 	run_seed = map_seed if map_seed != 0 else randi()
 	add_child(loot_root)
-	begin_stage(1)
-
-
-func begin_stage(number: int) -> void:
-	stage = number
-	layout_rng.seed = run_seed + stage
-	encounters = first_floor if stage == 1 else second_floor
-	for node in loot_root.get_children():
-		node.queue_free()
-	loot.clear()
-	cleared.clear()
-	visited.clear()
-	room = 0
+	layout_rng.seed = run_seed
 	sauces = [1, 2, 3]
 	for i in range(2, 0, -1):
 		var j := layout_rng.randi_range(0, i)
@@ -119,7 +123,58 @@ func begin_stage(number: int) -> void:
 		sauces[i] = sauces[j]
 		sauces[j] = temp
 	_generate_layout()
+	_prepare_shell()
+	_start_run()
+
+
+func _start_run() -> void:
 	_enter(Vector2i.ZERO)
+
+
+func _prepare_shell() -> void:
+	half_size = Vector2(walls.get_node("Right").position.x - walls.get_node("Right").shape.size.x * 0.5,
+		walls.get_node("Bottom").position.y - walls.get_node("Bottom").shape.size.y * 0.5)
+	for direction in DIRECTIONS:
+		var other := neighbor(room, direction)
+		var slot := Vector2i.ZERO
+		if other >= 0:
+			slot = shared_cell(room,other) - room_positions[room]
+		var second := slot.y if direction.x != 0 else slot.x
+		var suffix := "2" if second == 1 else ""
+		door_centers[direction] = normal_room.get_node("Entrances/" + WALL_NAMES[direction] + suffix).position
+		door_blocks[direction] = normal_room.get_node("block/" + BLOCK_NAMES[direction] + suffix)
+	_setup_door_collisions()
+	_setup_toaster_walls()
+	_setup_projectile_obstacles()
+	_setup_scenery_shadows()
+
+
+func _select_shell() -> void:
+	var next := room_type(room)
+	# Two rooms of the same large shape may use different doorway slots.
+	if next == 0 and active_type == 0:
+		return
+	active_type = next
+	var order := normal_room.get_index()
+	remove_child(normal_room)
+	normal_room.queue_free()
+	normal_room = ROOM_SCENES[next].instantiate()
+	add_child(normal_room)
+	move_child(normal_room,order)
+	walls = normal_room.get_node("Walls")
+	_prepare_shell()
+
+
+func _camera_target() -> Vector2:
+	# Keep the normal room's wall margins, zoom and center offset.
+	var travel := half_size - HALF
+	return camera_home + player.position.clamp(-travel, travel)
+
+
+func _process(delta: float) -> void:
+	if active_type != 0:
+		var weight := 1.0 - exp(-camera_follow_speed * delta) if camera_follow_speed > 0 else 1.0
+		camera.position = camera.position.lerp(_camera_target(),weight)
 
 
 func _physics_process(delta: float) -> void:
@@ -133,48 +188,138 @@ func _physics_process(delta: float) -> void:
 		if not _has_exit(direction):
 			continue
 		var axis := Vector2(direction)
-		var edge := HALF.x if direction.x != 0 else HALF.y
-		if player.position.dot(axis) >= edge - door_trigger_inset and absf(player.position.dot(axis.orthogonal())) <= DOOR_HALF and movement.dot(axis) > 0.0:
+		var delta_to_door := player.position - door_centers[direction]
+		if delta_to_door.dot(axis) >= -door_trigger_inset and absf(delta_to_door.dot(axis.orthogonal())) <= DOOR_HALF and movement.dot(axis) > 0.0:
 			_travel(direction)
 			return
 
 
-func _generate_layout() -> void:
-	room_positions = [Vector2i.ZERO]
-	while room_positions.size() < encounters.size() + 2:
-		var candidates: Array[Vector2i] = []
-		for cell in room_positions:
-			for direction in DIRECTIONS:
-				var point := cell + direction
-				if point in room_positions:
-					continue
-				var links := 0
-				for d in DIRECTIONS:
-					if point + d in room_positions:
-						links += 1
-				if links == 1:
-					candidates.append(point)
-		var index := layout_rng.randi_range(0, candidates.size() - 1)
-		room_positions.append(candidates[index] if randomize_layout else Vector2i.RIGHT * room_positions.size())
+func shop_room() -> int:
+	return before_shop.size() + 1
 
 
 func last_room() -> int:
-	return encounters.size() + 1
+	return shop_room() + after_shop.size() + 1
 
 
-func unlocked() -> bool:
-	for i in range(1, last_room()):
-		if i not in cleared:
+func encounter_at(index: int) -> Encounter:
+	if index == 0 or index == shop_room():
+		return null
+	if index == last_room():
+		return final_encounter
+	if index < shop_room():
+		return before_shop[index - 1]
+	return after_shop[index - shop_room() - 1]
+
+
+func room_type(index: int) -> int:
+	var data := encounter_at(index)
+	return data.room_type if data else 0
+
+
+func footprint(index: int) -> Rect2i:
+	return Rect2i(room_positions[index], ROOM_SIZES[room_type(index)])
+
+
+# Use the same shared row/column in both directions, including a two-cell overlap.
+func shared_cell(index: int, other: int) -> Vector2i:
+	var source := footprint(index)
+	return room_positions[other].clamp(source.position, source.end - Vector2i.ONE)
+
+
+# Edge contact requires at least one shared grid row or column.
+func contact(a: Rect2i, b: Rect2i) -> Vector2i:
+	for direction in DIRECTIONS:
+		if Rect2i(a.position + direction, a.size).intersects(b):
+			return direction
+	return Vector2i.ZERO
+
+
+func neighbor(index: int, direction: Vector2i) -> int:
+	var source := footprint(index)
+	for other in room_positions.size():
+		if index != other and contact(source, footprint(other)) == direction:
+			return other
+	return -1
+
+
+func _generate_layout() -> void:
+	room_positions = [Vector2i.ZERO]
+	var forward := Vector2i.RIGHT
+	if randomize_layout:
+		forward = DIRECTIONS[layout_rng.randi_range(0, DIRECTIONS.size() - 1)]
+	for index in range(1,last_room()+1):
+		var size: Vector2i = ROOM_SIZES[room_type(index)]
+		var start := shop_room() if index > shop_room() else 0
+		var options: Array[Vector2i] = []
+		var straight := not randomize_layout or index == start + 1 or index == shop_room()
+		for parent in range(start, index):
+			if not randomize_layout and parent != index - 1:
+				continue
+			var base := footprint(parent)
+			for direction in DIRECTIONS:
+				if straight and direction != forward:
+					continue
+				if neighbor(parent,direction) >= 0:
+					continue
+				var horizontal := direction.x != 0
+				var axis := Vector2i.RIGHT if horizontal else Vector2i.DOWN
+				var tangent := Vector2i.DOWN if horizontal else Vector2i.RIGHT
+				var anchor := base.position + (base.size * axis if direction == axis else -size * axis)
+				var first := 1 - (size.y if horizontal else size.x)
+				var end := base.size.y if horizontal else base.size.x
+				for offset in range(first,end):
+					if not randomize_layout and offset != 0:
+						continue
+					var point := anchor + tangent * offset
+					var candidate := Rect2i(point,size)
+					if index == shop_room() and not _beyond(candidate,forward,0,index):
+						continue
+					if not _beyond(candidate,forward,start,start+1):
+						continue
+					if _fits(candidate,parent):
+						options.append(point)
+		room_positions.append(options[layout_rng.randi_range(0,options.size()-1)] if randomize_layout else options[0])
+
+
+# The shop separates two half planes so no branch can bypass it.
+func _beyond(rect: Rect2i, direction: Vector2i, start: int, end: int) -> bool:
+	for i in range(start,end):
+		var other := footprint(i)
+		if direction == Vector2i.RIGHT and rect.position.x < other.end.x:
+			return false
+		if direction == Vector2i.LEFT and rect.end.x > other.position.x:
+			return false
+		if direction == Vector2i.DOWN and rect.position.y < other.end.y:
+			return false
+		if direction == Vector2i.UP and rect.end.y > other.position.y:
+			return false
+	return true
+
+
+func _fits(candidate: Rect2i, parent: int) -> bool:
+	for j in room_positions.size():
+		var other := footprint(j)
+		if candidate.intersects(other) or (j != parent and contact(candidate,other) != Vector2i.ZERO):
+			return false
+	return true
+
+
+func unlocked(target: int) -> bool:
+	if target != shop_room() and target != last_room():
+		return true
+	for i in range(1, target):
+		if i != shop_room() and i not in cleared:
 			return false
 	for drop in loot:
-		if drop.id > 0:
+		if drop.room < target and drop.id > 0:
 			return false
 	return true
 
 
 func _has_exit(direction: Vector2i) -> bool:
-	var target := room_positions.find(room_positions[room] + direction)
-	return target >= 0 and (target != last_room() or unlocked())
+	var target := neighbor(room,direction)
+	return target >= 0 and unlocked(target)
 
 
 func _setup_door_collisions() -> void:
@@ -185,13 +330,15 @@ func _setup_door_collisions() -> void:
 		var original := wall.shape as RectangleShape2D
 		var side_wall := direction.x != 0
 		var half_span := original.size.y * 0.5 if side_wall else original.size.x * 0.5
-		var segment_length := half_span - DOOR_HALF
+		var tangent := Vector2.DOWN if side_wall else Vector2.RIGHT
+		var opening := door_centers[direction].dot(tangent)
 		for sign_value in [-1, 1]:
+			var segment_length: float = half_span - DOOR_HALF - sign_value * opening
 			var segment := CollisionShape2D.new()
 			var shape := RectangleShape2D.new()
 			shape.size = Vector2(original.size.x, segment_length) if side_wall else Vector2(segment_length, original.size.y)
 			segment.shape = shape
-			var offset: Vector2 = Vector2(direction).orthogonal() * (DOOR_HALF + segment_length * 0.5) * sign_value
+			var offset: Vector2 = tangent * (opening + sign_value * (DOOR_HALF + segment_length * 0.5))
 			segment.position = wall.position + offset
 			walls.add_child(segment)
 
@@ -207,7 +354,7 @@ func _setup_toaster_walls() -> void:
 	for wall in walls.get_children():
 		if wall is CollisionShape2D:
 			var copy := wall.duplicate() as CollisionShape2D
-			if absf(copy.position.y) > HALF.y:
+			if absf(copy.position.y) > half_size.y:
 				copy.position.y += signf(copy.position.y) * toaster_wall_margin
 			toaster_walls.add_child(copy)
 
@@ -215,7 +362,7 @@ func _setup_toaster_walls() -> void:
 func _update_exits() -> void:
 	for direction in DIRECTIONS:
 		var connected := _has_exit(direction)
-		var blocker: Node2D = normal_room.get_node("block/" + BLOCK_NAMES[direction])
+		var blocker: Node2D = door_blocks[direction]
 		blocker.visible = not connected
 		var obstacle: StaticBody2D = blocker_projectile_bodies[direction]
 		obstacle.set_deferred("collision_layer", 0 if connected else 4)
@@ -228,9 +375,11 @@ func _update_exits() -> void:
 func _setup_projectile_obstacles() -> void:
 	_create_projectile_obstacle(normal_room.get_node("up"))
 	_create_projectile_obstacle(normal_room.get_node("down"))
-	for direction in DIRECTIONS:
-		var group: Node2D = normal_room.get_node("block/" + BLOCK_NAMES[direction])
-		blocker_projectile_bodies[direction] = _create_projectile_obstacle(group)
+	for group in normal_room.get_node("block").get_children():
+		var body := _create_projectile_obstacle(group)
+		var direction = door_blocks.find_key(group)
+		if direction != null:
+			blocker_projectile_bodies[direction] = body
 
 
 func _setup_scenery_shadows() -> void:
@@ -303,12 +452,12 @@ func _get_texture_outlines(texture: Texture2D) -> Array:
 	return texture_outlines[texture]
 
 
-func _travel(direction: Vector2i, descend := false) -> void:
+func _travel(direction: Vector2i) -> void:
 	transitioning = true
 	get_tree().paused = true
 	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	fade.tween_property(black, "color:a", 1.0, fade_out)
-	fade.tween_callback(begin_stage.bind(2) if descend else _enter.bind(direction))
+	fade.tween_callback(_enter.bind(direction))
 	fade.tween_interval(blackout)
 	fade.tween_property(black, "color:a", 0.0, fade_in)
 	await fade.finished
@@ -321,11 +470,11 @@ func _exit_tree() -> void:
 
 
 func toast_landing_point(point: Vector2) -> Vector2:
-	var limit := HALF - Vector2(120, 145)
+	var limit := half_size - Vector2(120, 145)
 	return point.clamp(-limit, limit)
 
 
-func _enter(direction: Vector2i) -> void:
+func _enter(direction: Vector2i, spawn_position := Vector2.ZERO) -> void:
 	if is_instance_valid(player.loose_toast):
 		player.loose_toast.queue_free()
 		player.loose_toast = null
@@ -333,20 +482,28 @@ func _enter(direction: Vector2i) -> void:
 		if child is Bullet or child.is_in_group(&"pepper_cloud") or child.is_in_group(&"fading_toast"):
 			child.queue_free()
 	if direction != Vector2i.ZERO:
-		room = room_positions.find(room_positions[room] + direction)
-		var inset := HALF.x - horizontal_entry if direction.x != 0 else HALF.y - vertical_entry
-		player.position = -Vector2(direction) * inset
+		room = neighbor(room,direction)
+	_select_shell()
+	if direction != Vector2i.ZERO:
+		var inset := horizontal_entry if direction.x != 0 else vertical_entry
+		player.position = door_centers[-direction] + Vector2(direction) * inset
 	else:
-		player.position = Vector2.ZERO
+		player.position = toast_landing_point(spawn_position)
 	player.velocity = Vector2.ZERO
 	player.reset_physics_interpolation()
+	camera.position = _camera_target()
+	camera.reset_physics_interpolation()
+	camera.force_update_scroll()
 	player.knockback_velocity = Vector2.ZERO
 	nearby = {}
+	$Shop.visible = room == shop_room()
+	if $Shop.visible:
+		$Shop.welcome(room not in visited)
 	if room not in visited:
 		visited.append(room)
 	for drop in loot:
 		drop.node.visible = drop.room == room
-	if room != 0 and not (room == last_room() and stage == 1) and room not in cleared:
+	if room != 0 and room != shop_room() and room not in cleared:
 		var data := current_encounter()
 		for i in data.enemies.size():
 			var pos := data.positions[i] if i < data.positions.size() else Vector2.RIGHT.rotated(i * 2.4) * 360
@@ -360,7 +517,7 @@ func _enter(direction: Vector2i) -> void:
 
 
 func current_encounter() -> Encounter:
-	return final_encounter if room == last_room() else encounters[room - 1]
+	return encounter_at(room)
 
 
 func spawn_enemy(scene: PackedScene, pos: Vector2) -> Node2D:
@@ -378,6 +535,14 @@ func spawn_enemy(scene: PackedScene, pos: Vector2) -> Node2D:
 	return enemy
 
 
+func current_heart_chance() -> float:
+	if heart_chance <= 0.0 or player.health <= 0:
+		return 0.0
+	var ratio := float(player.health) / maxi(1, player.max_health)
+	var missing := clampf((1.0 - ratio) / (1.0 - low_health_ratio), 0.0, 1.0)
+	return lerpf(heart_chance, maxf(heart_chance, low_health_heart_chance), pow(missing, heart_chance_exponent))
+
+
 func _enemy_gone(enemy: Node2D) -> void:
 	if not is_inside_tree() or enemy not in spawned or get_tree().current_scene != self:
 		return
@@ -385,7 +550,7 @@ func _enemy_gone(enemy: Node2D) -> void:
 	remaining = spawned.size()
 	if randf() < coin_chance:
 		_drop(-1, enemy.position)
-	if randf() < heart_chance:
+	if randf() < current_heart_chance():
 		_drop(-2, enemy.position + Vector2(80, 0))
 	if remaining == 0:
 		_complete()
@@ -393,7 +558,7 @@ func _enemy_gone(enemy: Node2D) -> void:
 
 func _complete() -> void:
 	_update_exits()
-	if room == 0 or room in cleared or (stage == 1 and room == last_room()):
+	if room == 0 or room in cleared or room == shop_room():
 		return
 	cleared.append(room)
 	var data := current_encounter()
@@ -459,8 +624,8 @@ func _collect(delta: float) -> void:
 			_take(nearby)
 			nearby = {}
 			_update_exits()
-		elif room == last_room() and stage == 1 and remaining == 0:
-			hud.shop()
+		elif room == shop_room() and remaining == 0:
+			$Shop.purchase_nearest()
 
 
 func _take(drop: Dictionary) -> void:
@@ -513,13 +678,11 @@ func buy(id: int) -> void:
 	GameAudio.play_sound("buy")
 
 
-func jump(number: int, index: int) -> void:
+func jump(index: int) -> void:
 	for enemy in spawned:
 		enemy.queue_free()
 	spawned.clear()
 	remaining = 0
-	if stage != number:
-		begin_stage(number)
 	room = index
 	_enter(Vector2i.ZERO)
 
@@ -529,8 +692,7 @@ func _draw_floor() -> void:
 		if not _has_exit(direction):
 			continue
 		var axis := Vector2(direction)
-		var edge := HALF.x if direction.x != 0 else HALF.y
-		var center := axis * (edge - 30.0)
+		var center := door_centers[direction] - axis * 30.0
 		if remaining > 0:
 			floor_art.draw_line(center + Vector2(-28, -28), center + Vector2(28, 28), Color("a96863"), 8, true)
 			floor_art.draw_line(center + Vector2(-28, 28), center + Vector2(28, -28), Color("a96863"), 8, true)

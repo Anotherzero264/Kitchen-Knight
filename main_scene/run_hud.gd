@@ -1,8 +1,5 @@
 extends CanvasLayer
 
-const FULL = preload("res://asset/frame/heart_01.png")
-const EMPTY = preload("res://asset/frame/heart_02.png")
-@export_range(20, 75) var heart_size := 50
 @export_range(18, 48) var map_step := 34
 @export var panel_color := Color("392326ed")
 @export var accent := Color("ffcd71")
@@ -70,32 +67,37 @@ func _paint() -> void:
 	var p = game.player
 	if not p or game.room_positions.is_empty():
 		return
-	var w := canvas.size.x
-	for i in p.max_health:
-		icon(canvas, FULL if i < p.health else EMPTY, Vector2(56 + i * heart_size, 50), heart_size)
-	_map(w)
+	_map(canvas.size.x)
 
 
 func _map(w: float) -> void:
 	var bounds := Rect2i(Vector2i.ZERO,Vector2i.ONE)
-	for cell in game.room_positions:
-		bounds = bounds.merge(Rect2i(cell, Vector2i.ONE))
+	for i in game.room_positions.size():
+		bounds = bounds.merge(game.footprint(i))
 	var origin := Vector2(w-34,36) - Vector2(bounds.end.x - 1,bounds.position.y) * map_step
 	var side := Vector2.ONE * map_step * 0.68
-	for cell in game.room_positions:
-		var pt: Vector2 = origin + Vector2(cell) * map_step
-		for d in [Vector2i.RIGHT,Vector2i.DOWN]:
-			if cell + d in game.room_positions:
-				canvas.draw_line(pt,pt + Vector2(d) * map_step,panel_color,6)
+	var rects: Array[Rect2] = []
 	for i in game.room_positions.size():
-		var pt: Vector2 = origin + Vector2(game.room_positions[i]) * map_step
-		var rect := Rect2(pt-side/2,side)
+		var cell: Rect2i = game.footprint(i)
+		var pos := origin + Vector2(cell.position) * map_step
+		rects.append(Rect2(pos - side/2,side + Vector2(cell.size - Vector2i.ONE) * map_step))
+	for i in rects.size():
+		for j in i:
+			if game.contact(game.footprint(i),game.footprint(j)) != Vector2i.ZERO:
+				var a := origin + Vector2(game.shared_cell(i,j)) * map_step
+				var b := origin + Vector2(game.shared_cell(j,i)) * map_step
+				canvas.draw_line(a,b,panel_color,6)
+	for i in rects.size():
+		var rect := rects[i]
+		var pt := rect.get_center()
 		var tint := cleared_color if i in game.cleared or i == 0 else Color("ba8d77")
-		if i == game.last_room():
-			tint = accent if game.unlocked() else Color("88525a")
+		if i == game.shop_room() or i == game.last_room():
+			tint = accent if game.unlocked(i) else Color("88525a")
 		canvas.draw_rect(rect.grow(3), panel_color)
 		canvas.draw_rect(rect,tint)
-		if i in game.visited and i not in game.cleared and i != game.last_room():
+		if i == game.shop_room():
+			canvas.draw_rect(Rect2(pt-side*0.25,side*0.5),panel_color)
+		elif i in game.visited and i not in game.cleared and i != game.last_room():
 			canvas.draw_circle(pt,4,panel_color)
 		if i == game.room:
 			canvas.draw_rect(rect.grow(4),Color.WHITE,false,3)
@@ -140,15 +142,11 @@ func _label(value: String, size := 21) -> void:
 	box.add_child(label)
 
 
-func _button(value: String, action: Callable, enabled := true, texture: Texture2D = null) -> void:
+func _button(value: String, action: Callable, enabled := true) -> void:
 	var btn := Button.new()
 	btn.text = value
 	btn.disabled = not enabled
 	btn.custom_minimum_size = Vector2(390,button_height)
-	if texture:
-		btn.icon = texture
-		btn.expand_icon = true
-		btn.add_theme_constant_override("icon_max_width",button_height - 12)
 	btn.add_theme_font_size_override("font_size",button_font_size)
 	for state in ["normal","hover","pressed","disabled","focus"]:
 		var color: Color = {"normal":"885040","hover":"ad6040","pressed":"713933","disabled":"503839","focus":"00000000"}[state]
@@ -173,7 +171,7 @@ func finish(won: bool) -> void:
 		return
 	ended = true
 	_menu("挑战成功" if won else "挑战失败")
-	_label("第 %d 层    ·    本层清房 %d    ·    金币 %d" % [game.stage,game.cleared.size(),game.coins])
+	_label("清房 %d    ·    金币 %d" % [game.cleared.size(),game.coins])
 	_end_buttons()
 
 
@@ -202,40 +200,6 @@ func _return_menu() -> void:
 	fade.tween_callback(cover.queue_free)
 
 
-func shop() -> void:
-	_menu("补给站   ·   %d 金币" % game.coins)
-	_label("购买后自动装备   ·   回血只使用装备预算以外的金币")
-	for id in [7,5,6,-2]:
-		var title: String = "恢复 %d 点生命" % game.heal_amount if id == -2 else game.catalog[id].title
-		var cost := "已获得" if id in game.player.inventory else "%d 金币" % game.price(id)
-		_button(title + "      " + cost,_purchase.bind(id),game.can_buy(id),FULL if id == -2 else game.catalog[id].icon)
-		if id > 0:
-			_label(game.catalog[id].description)
-	_button("继续探索",resume)
-	_button("前往第二层",_confirm_descend)
-
-
-func _confirm_descend() -> void:
-	for id in [5,6,7]:
-		if id not in game.player.inventory:
-			_menu("还有装备未购买")
-			_label("前往第二层后无法返回商店")
-			_button("继续购买",shop)
-			_button("直接出发",_descend)
-			return
-	_descend()
-
-
-func _purchase(id: int) -> void:
-	game.buy(id)
-	shop()
-
-
-func _descend() -> void:
-	resume()
-	game._travel(Vector2i.ZERO,true)
-
-
 func _debug() -> void:
 	_menu("调试   ·   种子 %d" % game.run_seed)
 	_button("无敌   " + ("开" if game.player.invincible else "关"),func(): game.player.invincible = not game.player.invincible; _debug())
@@ -251,16 +215,20 @@ func _debug() -> void:
 	for scene in [game.Slime,game.Mint,game.Machine,game.Burger]:
 		_button("生成   " + scene.resource_path.get_file().get_basename(),_spawn.bind(scene))
 	var select := OptionButton.new()
-	for stage in [1,2]:
-		var count: int = game.first_floor.size() if stage == 1 else game.second_floor.size()
-		for i in count + 2:
-			select.add_item("第 %d 层   房间 %d" % [stage,i])
-			select.set_item_metadata(select.item_count-1,Vector2i(stage,i))
+	for i in game.room_positions.size():
+		var title := "房间 %d" % i
+		if i == 0:
+			title = "起点"
+		elif i == game.shop_room():
+			title = "补给站"
+		elif i == game.last_room():
+			title = "最后一战"
+		select.add_item(title)
 	box.add_child(select)
 	_button("跳转",func():
-		var target: Vector2i = select.get_item_metadata(select.selected)
+		var target := select.selected
 		resume()
-		game.jump(target.x,target.y))
+		game.jump(target))
 	_button("继续",resume)
 
 

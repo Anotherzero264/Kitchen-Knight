@@ -7,7 +7,7 @@ const WeaponHitResource = preload("res://combat/weapon_hit.gd")
 @export var hit_effect: WeaponHitResource
 @export var target_group: StringName = &"enemy"
 
-@onready var hit_shape: CollisionShape2D = $CollisionShape2D
+@onready var hit_shape := get_node_or_null("CollisionShape2D") as CollisionShape2D
 
 var attacker: Node2D
 var hit_targets: Dictionary = {}
@@ -52,7 +52,7 @@ func scan_hits() -> void:
 
 func get_targets_in_shape(group: StringName) -> Array[Node2D]:
 	var targets: Array[Node2D] = []
-	if hit_shape.shape == null or hit_shape.disabled:
+	if hit_shape == null or hit_shape.shape == null or hit_shape.disabled:
 		return targets
 
 	var query := PhysicsShapeQueryParameters2D.new()

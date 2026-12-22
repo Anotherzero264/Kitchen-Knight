@@ -1,0 +1,194 @@
+[gd_scene format=3 uid="uid://c0eg1r0ueb1ng"]
+
+[ext_resource type="Texture2D" uid="uid://dwkvjae25sds7" path="res://asset/character/enemy/fish/fish_default_0001.png" id="art0"]
+[ext_resource type="Texture2D" uid="uid://c42icvsdlrqkj" path="res://asset/character/enemy/fish/fish_default_0002.png" id="art1"]
+[ext_resource type="Texture2D" uid="uid://c2awgva0nco6t" path="res://asset/character/enemy/fish/fish_default_0003.png" id="art2"]
+[ext_resource type="Texture2D" uid="uid://mj3edhgdtv40" path="res://asset/character/enemy/fish/fish_default_0004.png" id="art3"]
+[ext_resource type="Texture2D" uid="uid://cstn7ip4c5bm4" path="res://asset/character/enemy/fish/fish_default_0005.png" id="art4"]
+[ext_resource type="Shader" uid="uid://c0ubdcv4kbkgw" path="res://enemy/fish_bend.gdshader" id="bend"]
+[ext_resource type="Script" uid="uid://b2uk2vi03svx8" path="res://combat/contact_attack_area.gd" id="contact"]
+[ext_resource type="Script" uid="uid://cg58krwykmpny" path="res://enemy/fish_boss.gd" id="fish"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="hit"]
+[ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="motion"]
+[ext_resource type="PackedScene" path="res://main_scene/ground_shadow.tscn" id="shadow"]
+
+[sub_resource type="Curve" id="flop_height"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.06, 0), 0.0, 0.0, 0, 0, Vector2(0.21, 1), 0.0, 0.0, 0, 0, Vector2(0.39, 0), 0.0, 0.0, 0, 0, Vector2(0.44, 0), 0.0, 0.0, 0, 0, Vector2(0.56, 0.58), 0.0, 0.0, 0, 0, Vector2(0.7, 0), 0.0, 0.0, 0, 0, Vector2(0.75, 0), 0.0, 0.0, 0, 0, Vector2(0.84, 0.24), 0.0, 0.0, 0, 0, Vector2(0.96, 0), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 11
+
+[sub_resource type="Curve" id="flop_pitch"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.06, 0.32), 0.0, 0.0, 0, 0, Vector2(0.16, -1), 0.0, 0.0, 0, 0, Vector2(0.36, 0.69), 0.0, 0.0, 0, 0, Vector2(0.45, 0.12), 0.0, 0.0, 0, 0, Vector2(0.53, -0.68), 0.0, 0.0, 0, 0, Vector2(0.68, 0.43), 0.0, 0.0, 0, 0, Vector2(0.81, -0.32), 0.0, 0.0, 0, 0, Vector2(0.94, 0.14), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 10
+
+[sub_resource type="Curve" id="flop_bend"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.1, -1), 0.0, 0.0, 0, 0, Vector2(0.23, 0.72), 0.0, 0.0, 0, 0, Vector2(0.37, 0), 0.0, 0.0, 0, 0, Vector2(0.46, -0.78), 0.0, 0.0, 0, 0, Vector2(0.58, 0.52), 0.0, 0.0, 0, 0, Vector2(0.7, 0), 0.0, 0.0, 0, 0, Vector2(0.78, -0.45), 0.0, 0.0, 0, 0, Vector2(0.88, 0.23), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 10
+
+[sub_resource type="Curve" id="flip_bend"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.18, -1), 0.0, 0.0, 0, 0, Vector2(0.3, 0.85), 0.0, 0.0, 0, 0, Vector2(0.55, -0.92), 0.0, 0.0, 0, 0, Vector2(0.8, 0.32), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 6
+
+[sub_resource type="ShaderMaterial" id="bend_material"]
+resource_local_to_scene = true
+shader = ExtResource("bend")
+shader_parameter/frame_px = Vector4(0, 0, 0, 0)
+shader_parameter/bend = 0.0
+shader_parameter/roll = 1.0
+
+[sub_resource type="AtlasTexture" id="pose4"]
+atlas = ExtResource("art4")
+region = Rect2(108, 486, 654, 260)
+margin = Rect2(0, 396, 0, 396)
+metadata/pose = 4
+
+[sub_resource type="AtlasTexture" id="pose0"]
+atlas = ExtResource("art0")
+region = Rect2(0, 88, 252, 656)
+metadata/pose = 0
+
+[sub_resource type="AtlasTexture" id="pose1"]
+atlas = ExtResource("art1")
+region = Rect2(0, 146, 230, 592)
+margin = Rect2(0, 64, 0, 64)
+metadata/pose = 1
+
+[sub_resource type="AtlasTexture" id="pose2"]
+atlas = ExtResource("art2")
+region = Rect2(152, 166, 584, 456)
+margin = Rect2(0, 200, 0, 200)
+metadata/pose = 2
+
+[sub_resource type="AtlasTexture" id="pose3"]
+atlas = ExtResource("art3")
+region = Rect2(100, 496, 670, 263)
+margin = Rect2(0, 393, 0, 393)
+metadata/pose = 3
+
+[sub_resource type="SpriteFrames" id="fish_frames"]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose4")
+}],
+"loop": 1,
+"name": &"dash",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose0")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose0")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose1")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose2")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose3")
+}, {
+"duration": 1.0,
+"texture": SubResource("pose4")
+}],
+"loop": 0,
+"name": &"prepare",
+"speed": 12.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose4")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose3")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose2")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose1")
+}, {
+"duration": 1.0,
+"texture": SubResource("pose0")
+}],
+"loop": 0,
+"name": &"recover",
+"speed": 33.333333
+}]
+
+[sub_resource type="Curve" id="hurt"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.2, 1), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Resource" id="damage"]
+script = ExtResource("hit")
+damage = 2
+knockback_speed = 900.0
+
+[node name="FishBoss" type="CharacterBody2D" unique_id=834599465 groups=["enemy"]]
+position = Vector2(1, 2)
+collision_mask = 2
+motion_mode = 1
+max_slides = 1
+script = ExtResource("fish")
+initial_appearance = 1
+dash_speed = 1000.0
+dash_distance = 500.0
+hop_distance = 300.0
+hop_height = 220.0
+turn_impulse = 250.0
+flop_impulse = 120.0
+relaunch_ratio = 0.55
+max_dash_tilt = 15.0
+flop_height_curve = SubResource("flop_height")
+flop_pitch_curve = SubResource("flop_pitch")
+flop_bend_curve = SubResource("flop_bend")
+flip_bend_curve = SubResource("flip_bend")
+move_speed = 300.0
+max_health = 100
+weight = 12.0
+friction = 3.0
+
+[node name="GroundShadow" parent="." unique_id=2018275854 instance=ExtResource("shadow")]
+position = Vector2(0, 93)
+scale = Vector2(2.1, 0.72)
+
+[node name="FootPivot" type="Node2D" parent="." unique_id=909479182]
+position = Vector2(0, 100)
+
+[node name="Fish" type="AnimatedSprite2D" parent="FootPivot" unique_id=2057262345]
+material = SubResource("bend_material")
+position = Vector2(0, -323)
+sprite_frames = SubResource("fish_frames")
+animation = &"prepare"
+frame = 4
+frame_progress = 1.0
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=273043153]
+
+[node name="WalkWobble" type="Node" parent="." unique_id=489819685 node_paths=PackedStringArray("foot_pivot", "sprite")]
+script = ExtResource("motion")
+foot_pivot = NodePath("../FootPivot")
+sprite = NodePath("../FootPivot/Fish")
+hurt_curve = SubResource("hurt")
+hurt_strength = 0.09
+death_compression_enabled = true
+
+[node name="ContactAttackArea" type="Area2D" parent="." unique_id=1165653487]
+collision_layer = 0
+script = ExtResource("contact")
+hit_effect = SubResource("damage")
+target_group = &"player"
+
+[node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="ContactAttackArea" unique_id=759548779]

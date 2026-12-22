@@ -1,0 +1,26 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://main_scene/shop.gd" id="1"]
+[ext_resource type="Texture2D" path="res://asset/character/major/rat.png" id="2"]
+
+[node name="Shop" type="Node2D"]
+script = ExtResource("1")
+
+[node name="Shopkeeper" type="Sprite2D" parent="."]
+position = Vector2(0, -235)
+texture = ExtResource("2")
+
+[node name="HeatedKnife" type="Marker2D" parent="."]
+position = Vector2(-570, 40)
+
+[node name="Toaster" type="Marker2D" parent="."]
+position = Vector2(-190, 40)
+
+[node name="Gatling" type="Marker2D" parent="."]
+position = Vector2(190, 40)
+
+[node name="Heart" type="Marker2D" parent="."]
+position = Vector2(570, 40)
+
+[node name="Dialogue" type="Node2D" parent="."]
+z_index = 15

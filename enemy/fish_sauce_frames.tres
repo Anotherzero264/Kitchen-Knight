@@ -1,0 +1,95 @@
+[gd_resource type="SpriteFrames" format=3 uid="uid://bgv1x3308xf0m"]
+
+[ext_resource type="Texture2D" uid="uid://dsya7sc8p8kvm" path="res://asset/character/enemy/fish/fish_sauce_0001.png" id="sauce0"]
+[ext_resource type="Texture2D" uid="uid://ms4tawm3e1n1" path="res://asset/character/enemy/fish/fish_sauce_0002.png" id="sauce1"]
+[ext_resource type="Texture2D" uid="uid://ci7ip31cymae0" path="res://asset/character/enemy/fish/fish_sauce_0003.png" id="sauce2"]
+[ext_resource type="Texture2D" uid="uid://b0i53b1id56hs" path="res://asset/character/enemy/fish/fish_sauce_0004.png" id="sauce3"]
+[ext_resource type="Texture2D" uid="uid://cxn1554l21wva" path="res://asset/character/enemy/fish/fish_sauce_0005.png" id="sauce4"]
+
+[sub_resource type="AtlasTexture" id="pose4"]
+atlas = ExtResource("sauce4")
+region = Rect2(108, 486, 654, 272)
+margin = Rect2(0, 384, 0, 384)
+metadata/pose = 4
+
+[sub_resource type="AtlasTexture" id="pose0"]
+atlas = ExtResource("sauce0")
+region = Rect2(0, 88, 252, 656)
+metadata/pose = 0
+
+[sub_resource type="AtlasTexture" id="pose1"]
+atlas = ExtResource("sauce1")
+region = Rect2(0, 146, 230, 592)
+margin = Rect2(0, 64, 0, 64)
+metadata/pose = 1
+
+[sub_resource type="AtlasTexture" id="pose2"]
+atlas = ExtResource("sauce2")
+region = Rect2(152, 166, 584, 456)
+margin = Rect2(0, 200, 0, 200)
+metadata/pose = 2
+
+[sub_resource type="AtlasTexture" id="pose3"]
+atlas = ExtResource("sauce3")
+region = Rect2(100, 496, 670, 263)
+margin = Rect2(0, 393, 0, 393)
+metadata/pose = 3
+
+[resource]
+animations = [{
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose4")
+}],
+"loop": 1,
+"name": &"dash",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose0")
+}],
+"loop": 1,
+"name": &"idle",
+"speed": 5.0
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose0")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose1")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose2")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose3")
+}, {
+"duration": 1.0,
+"texture": SubResource("pose4")
+}],
+"loop": 0,
+"name": &"prepare",
+"speed": 12.5
+}, {
+"frames": [{
+"duration": 1.0,
+"texture": SubResource("pose4")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose3")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose2")
+}, {
+"duration": 2.0,
+"texture": SubResource("pose1")
+}, {
+"duration": 1.0,
+"texture": SubResource("pose0")
+}],
+"loop": 0,
+"name": &"recover",
+"speed": 33.333333
+}]

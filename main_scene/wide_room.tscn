@@ -1,0 +1,302 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" uid="uid://igecy6d12ajf" path="res://asset/background/Beige Mosaic Tile Pattern for Bathroom and Kitchen Floors.jpg" id="1_ude7e"]
+[ext_resource type="Texture2D" uid="uid://bdhluaec8hv1y" path="res://asset/background/plate_01.png" id="3_plate_01"]
+[ext_resource type="Texture2D" uid="uid://cg6bnu6d7gmjk" path="res://asset/background/bottle_01.png" id="4_bottle_01"]
+[ext_resource type="Texture2D" uid="uid://ctwgv7tr2sjlj" path="res://asset/background/bottle_02.png" id="5_bottle_02"]
+[ext_resource type="Texture2D" uid="uid://cvvepruxdgmwf" path="res://asset/background/cuttingboard.png" id="6_cuttingboard"]
+[ext_resource type="Texture2D" uid="uid://c2opbaaw15he" path="res://asset/background/kniferack.png" id="7_kniferack"]
+[ext_resource type="Texture2D" uid="uid://c71888jt6h37f" path="res://asset/background/peanutbutter.png" id="8_peanutbutter"]
+[ext_resource type="Texture2D" uid="uid://oaq6wab4brn4" path="res://asset/background/salt.png" id="9_salt"]
+[ext_resource type="Texture2D" uid="uid://d2dkxx4v8l3fo" path="res://asset/background/vinegarcruet.png" id="10_vinegarcruet"]
+[ext_resource type="Texture2D" uid="uid://c6gx2phap52yu" path="res://asset/background/plate_02.png" id="11_plate_02"]
+
+[sub_resource type="CompressedTexture2D" id="CompressedTexture2D_ude7e"]
+load_path = "res://.godot/imported/breadbag.png-5336f392732f359f22599b1cba21352c.ctex"
+
+[sub_resource type="RectangleShape2D" id="Shape_side"]
+size = Vector2(120, 1440)
+
+[sub_resource type="RectangleShape2D" id="Shape_horizontal"]
+size = Vector2(4608, 120)
+
+[node name="WideRoom" type="Node2D"]
+
+[node name="Background" type="Sprite2D" parent="."]
+z_index = -5
+texture_repeat = 2
+position = Vector2(82, 96)
+texture = ExtResource("1_ude7e")
+region_enabled = true
+region_rect = Rect2(0, 0, 6093, 2359)
+
+[node name="up" type="Node2D" parent="."]
+z_index = -1
+y_sort_enabled = true
+
+[node name="PlateTop" type="Sprite2D" parent="up"]
+position = Vector2(-1910, -799)
+texture = ExtResource("3_plate_01")
+
+[node name="PlateTop" type="Sprite2D" parent="up/PlateTop"]
+position = Vector2(12, -75)
+texture = ExtResource("3_plate_01")
+
+[node name="PlateTop" type="Sprite2D" parent="up/PlateTop/PlateTop"]
+position = Vector2(-14, -75)
+texture = ExtResource("3_plate_01")
+
+[node name="BottleTop1" type="Sprite2D" parent="up/PlateTop/PlateTop/PlateTop"]
+position = Vector2(350, 52)
+texture = ExtResource("4_bottle_01")
+
+[node name="BreadBag" type="Sprite2D" parent="up/PlateTop/PlateTop/PlateTop/BottleTop1"]
+position = Vector2(-975, 26)
+texture = SubResource("CompressedTexture2D_ude7e")
+
+[node name="BottleTop1" type="Sprite2D" parent="up/PlateTop/PlateTop/PlateTop/BottleTop1"]
+position = Vector2(-840, 404)
+texture = ExtResource("4_bottle_01")
+
+[node name="BottleTop2" type="Sprite2D" parent="up"]
+position = Vector2(-1542, -971)
+texture = ExtResource("5_bottle_02")
+
+[node name="CuttingBoard" type="Sprite2D" parent="up"]
+position = Vector2(1960, -829)
+texture = ExtResource("6_cuttingboard")
+
+[node name="KnifeRack" type="Sprite2D" parent="up/CuttingBoard"]
+position = Vector2(517, -57)
+texture = ExtResource("7_kniferack")
+
+[node name="VinegarRight" type="Sprite2D" parent="up"]
+position = Vector2(1474, 697)
+texture = ExtResource("10_vinegarcruet")
+
+[node name="BottleRight" type="Sprite2D" parent="up"]
+position = Vector2(2411, -581)
+texture = ExtResource("5_bottle_02")
+
+[node name="down" type="Node2D" parent="."]
+z_index = 1
+
+[node name="VinegarRight2" type="Sprite2D" parent="down"]
+position = Vector2(2441, 394)
+texture = ExtResource("10_vinegarcruet")
+
+[node name="PeanutButter2" type="Sprite2D" parent="down"]
+y_sort_enabled = true
+position = Vector2(2389, 625)
+texture = ExtResource("8_peanutbutter")
+
+[node name="PlateBottom" type="Sprite2D" parent="down"]
+position = Vector2(1903, 891)
+texture = ExtResource("11_plate_02")
+
+[node name="PlateBottom" type="Sprite2D" parent="down/PlateBottom"]
+position = Vector2(-31, -61)
+texture = ExtResource("11_plate_02")
+
+[node name="PlateBottom" type="Sprite2D" parent="down/PlateBottom/PlateBottom"]
+position = Vector2(43, -72)
+texture = ExtResource("11_plate_02")
+
+[node name="PeanutButter" type="Sprite2D" parent="down"]
+position = Vector2(-1708, 695)
+texture = ExtResource("8_peanutbutter")
+
+[node name="SaltLeft" type="Sprite2D" parent="down"]
+position = Vector2(-1898, 660)
+texture = ExtResource("9_salt")
+
+[node name="VinegarRight" type="Sprite2D" parent="down"]
+z_index = 1
+position = Vector2(-1594, 701)
+texture = ExtResource("10_vinegarcruet")
+
+[node name="SaltBottom" type="Sprite2D" parent="down"]
+position = Vector2(-1851, 751)
+texture = ExtResource("9_salt")
+
+[node name="KnifeRack" type="Sprite2D" parent="down"]
+z_index = 1
+position = Vector2(-2202, 727)
+texture = ExtResource("7_kniferack")
+
+[node name="PlateBottomRight" type="Sprite2D" parent="down"]
+position = Vector2(-2715, 482)
+texture = ExtResource("3_plate_01")
+
+[node name="PlateBottomRight" type="Sprite2D" parent="down/PlateBottomRight"]
+position = Vector2(2, -112)
+texture = ExtResource("3_plate_01")
+
+[node name="Entrances" type="Node2D" parent="."]
+metadata/_edit_lock_ = true
+
+[node name="Left" type="Marker2D" parent="Entrances"]
+position = Vector2(-2304, 0)
+
+[node name="Right" type="Marker2D" parent="Entrances"]
+position = Vector2(2304, 0)
+
+[node name="Top" type="Marker2D" parent="Entrances"]
+position = Vector2(-1152, -600)
+
+[node name="Top2" type="Marker2D" parent="Entrances"]
+position = Vector2(1152, -600)
+
+[node name="Bottom" type="Marker2D" parent="Entrances"]
+position = Vector2(-1152, 600)
+
+[node name="Bottom2" type="Marker2D" parent="Entrances"]
+position = Vector2(1152, 600)
+
+[node name="Walls" type="StaticBody2D" parent="."]
+collision_layer = 3
+metadata/_edit_lock_ = true
+
+[node name="Left" type="CollisionShape2D" parent="Walls"]
+position = Vector2(-2364, 0)
+shape = SubResource("Shape_side")
+
+[node name="Right" type="CollisionShape2D" parent="Walls"]
+position = Vector2(2364, 0)
+shape = SubResource("Shape_side")
+
+[node name="Top" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, -660)
+shape = SubResource("Shape_horizontal")
+
+[node name="Bottom" type="CollisionShape2D" parent="Walls"]
+position = Vector2(0, 660)
+shape = SubResource("Shape_horizontal")
+
+[node name="block" type="Node2D" parent="."]
+
+[node name="up" type="Node2D" parent="block"]
+position = Vector2(-1152, 0)
+z_index = -1
+y_sort_enabled = true
+
+[node name="PeanutButter" type="Sprite2D" parent="block/up"]
+position = Vector2(-123, -699)
+texture = ExtResource("8_peanutbutter")
+
+[node name="SaltBottom" type="Sprite2D" parent="block/up"]
+position = Vector2(35, -786)
+texture = ExtResource("9_salt")
+
+[node name="VinegarRight" type="Sprite2D" parent="block/up"]
+position = Vector2(194, -759)
+texture = ExtResource("10_vinegarcruet")
+
+[node name="down" type="Node2D" parent="block"]
+position = Vector2(-1152, 0)
+z_index = 1
+
+[node name="BreadBag" type="Sprite2D" parent="block/down"]
+position = Vector2(-62, 804)
+texture = SubResource("CompressedTexture2D_ude7e")
+
+[node name="right" type="Node2D" parent="block"]
+position = Vector2(1144, 0)
+y_sort_enabled = true
+
+[node name="PlateTop" type="Sprite2D" parent="block/right"]
+position = Vector2(1558, 143)
+texture = ExtResource("3_plate_01")
+
+[node name="PlateTop" type="Sprite2D" parent="block/right/PlateTop"]
+position = Vector2(12, -75)
+texture = ExtResource("3_plate_01")
+
+[node name="PlateTop" type="Sprite2D" parent="block/right/PlateTop/PlateTop"]
+position = Vector2(-14, -75)
+texture = ExtResource("3_plate_01")
+
+[node name="BottleTop1" type="Sprite2D" parent="block/right"]
+position = Vector2(1328, -396)
+texture = ExtResource("4_bottle_01")
+
+[node name="BottleTop2" type="Sprite2D" parent="block/right"]
+position = Vector2(1395, -540)
+texture = ExtResource("4_bottle_01")
+
+[node name="left" type="Node2D" parent="block"]
+position = Vector2(-1144, 0)
+y_sort_enabled = true
+
+[node name="BottleTop1" type="Sprite2D" parent="block/left"]
+position = Vector2(-1399, -123)
+texture = ExtResource("4_bottle_01")
+
+[node name="BottleRight" type="Sprite2D" parent="block/left"]
+position = Vector2(-1267, 2)
+texture = ExtResource("5_bottle_02")
+
+[node name="BottleRight2" type="Sprite2D" parent="block/left"]
+position = Vector2(-1341, -412)
+texture = ExtResource("5_bottle_02")
+
+[node name="up2" type="Node2D" parent="block"]
+position = Vector2(1152, 0)
+z_index = -1
+y_sort_enabled = true
+
+[node name="PeanutButter" type="Sprite2D" parent="block/up2"]
+position = Vector2(-123, -699)
+texture = ExtResource("8_peanutbutter")
+
+[node name="SaltBottom" type="Sprite2D" parent="block/up2"]
+position = Vector2(35, -786)
+texture = ExtResource("9_salt")
+
+[node name="VinegarRight" type="Sprite2D" parent="block/up2"]
+position = Vector2(194, -759)
+texture = ExtResource("10_vinegarcruet")
+
+[node name="down2" type="Node2D" parent="block"]
+position = Vector2(1152, 0)
+z_index = 1
+
+[node name="BreadBag" type="Sprite2D" parent="block/down2"]
+position = Vector2(-62, 804)
+texture = SubResource("CompressedTexture2D_ude7e")
+
+[node name="Prop880_790_L" type="Sprite2D" parent="up"]
+position = Vector2(-463, -790)
+texture = ExtResource("6_cuttingboard")
+
+[node name="Prop354_865_L" type="Sprite2D" parent="up"]
+position = Vector2(36, -865)
+texture = ExtResource("4_bottle_01")
+
+[node name="Prop720_820_R" type="Sprite2D" parent="up"]
+position = Vector2(468, -820)
+texture = ExtResource("3_plate_01")
+
+[node name="Prop1280_855_R" type="Sprite2D" parent="up"]
+position = Vector2(1422, -855)
+texture = ExtResource("7_kniferack")
+
+[node name="Prop850_836_L" type="Sprite2D" parent="down"]
+position = Vector2(-549, 836)
+texture = ExtResource("11_plate_02")
+
+[node name="Prop1275_717_L" type="Sprite2D" parent="down"]
+position = Vector2(-128, 717)
+texture = ExtResource("9_salt")
+
+[node name="Prop358_705_L" type="Sprite2D" parent="down"]
+position = Vector2(84, 705)
+texture = ExtResource("8_peanutbutter")
+
+[node name="Prop521_736_R" type="Sprite2D" parent="down"]
+position = Vector2(315, 736)
+texture = ExtResource("10_vinegarcruet")
+
+[node name="Prop978_835_R" type="Sprite2D" parent="down"]
+position = Vector2(625, 835)
+texture = ExtResource("11_plate_02")

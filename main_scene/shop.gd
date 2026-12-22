@@ -1,0 +1,214 @@
+@tool
+extends Node2D
+
+const FRAME := [
+	preload("res://asset/frame/frame_left_top.png"), preload("res://asset/frame/frame_top.png"), preload("res://asset/frame/frame_right_top.png"),
+	preload("res://asset/frame/frame_left.png"), preload("res://asset/frame/frame_fill.png"), preload("res://asset/frame/frame_right.png"),
+	preload("res://asset/frame/frame_left_bottom.png"), preload("res://asset/frame/frame_bottom.png"), preload("res://asset/frame/frame_right_bottom.png")
+]
+const TAIL = preload("res://asset/frame/frame_bubbletail.png")
+const HEART = preload("res://asset/frame/heart_01.png")
+const PREVIEW := {
+	7: preload("res://asset/weapon/knife_heated.png"),
+	5: preload("res://asset/weapon/toaster/toaster_0003.png"),
+	1: preload("res://asset/weapon/sauce_01_default.png"),
+	2: preload("res://asset/weapon/sauce_02_default.png"),
+	3: preload("res://asset/weapon/sauce_03_default.png")
+}
+const PREVIEW_PRICES := {7:10, 5:10, 6:5, -2:3}
+@export_group("Goods")
+@export_range(60,220) var item_size := 150
+@export_range(40,320) var interaction_radius := 175
+@export_range(50,180) var price_offset := 112
+@export_range(20,48) var price_size := 34
+@export var price_color := Color("fff0ac")
+@export_group("Dialogue")
+@export var greeting := "欢迎光临！靠近商品，按 E 购买。"
+@export var returning := "又见面啦，看看还缺点什么？"
+@export var thanks := "多谢惠顾，路上小心！"
+@export var healed := "吃饱了才有力气打架！"
+@export var speech_offset := Vector2(0,-190)
+@export_range(0.5,10,0.1) var reply_seconds := 2.8
+@export_range(20,42) var font_size := 30
+@export var info_offset := Vector2(0, 320)
+@export_range(400, 1000) var max_text_width := 760
+@export var ink := Color("50245a")
+@export_range(0.4,1.2,0.05) var frame_scale := 0.72
+
+@onready var stands := {7:$HeatedKnife, 5:$Toaster, 6:$Gatling, -2:$Heart}
+@onready var dialogue: Node2D = $Dialogue
+@onready var keeper: Sprite2D = $Shopkeeper
+var game
+var selected := 0
+var reply := ""
+var reply_left := 0.0
+var crops := {}
+var last_display := []
+
+
+func _ready() -> void:
+	if not Engine.is_editor_hint() and get_parent().has_method("shop_room"):
+		game = get_parent()
+	dialogue.draw.connect(_draw_dialogue)
+
+
+func welcome(first_visit: bool) -> void:
+	selected = 0
+	last_display.clear()
+	_say(greeting if first_visit else returning)
+
+
+func _say(line: String) -> void:
+	reply = line
+	reply_left = reply_seconds
+
+
+func nearest() -> int:
+	var best := float(interaction_radius)
+	var result := 0
+	for id in stands:
+		if id in game.player.inventory:
+			continue
+		var distance: float = stands[id].global_position.distance_to(game.player.global_position)
+		if distance <= best:
+			result = id
+			best = distance
+	return result
+
+
+func _process(delta: float) -> void:
+	if not is_visible_in_tree() or not is_node_ready():
+		return
+	if game:
+		selected = nearest() if game.remaining == 0 else 0
+		reply_left = maxf(0, reply_left - delta)
+		keeper.flip_h = game.player.global_position.x > keeper.global_position.x
+		var display := [selected,reply if reply_left > 0 else "",game.coins,game.player.health,game.player.inventory.duplicate()]
+		if display == last_display:
+			return
+		last_display = display
+	elif not Engine.is_editor_hint():
+		return
+	queue_redraw()
+	dialogue.queue_redraw()
+
+
+func _reason(id: int) -> String:
+	if id == -2 and game.player.health >= game.player.max_health:
+		return "生命已经满啦！"
+	if game.coins < game.price(id):
+		return "还差 %d 枚金币。" % (game.price(id) - game.coins)
+	if id == -2 and not game.can_buy(id):
+		return "先留够买装备的钱吧！"
+	if id == 6 and not game.can_buy(id):
+		return "先集齐三种酱料吧！"
+	return ""
+
+
+func purchase_nearest() -> void:
+	if not visible or game.room != game.shop_room() or game.remaining > 0:
+		return
+	var id := nearest()
+	if id == 0:
+		_say(greeting)
+		return
+	if not game.can_buy(id):
+		_say(_reason(id))
+		return
+	game.buy(id)
+	selected = nearest()
+	_say(healed if id == -2 else thanks)
+
+
+func _icon(id: int, center: Vector2, width: float) -> void:
+	var tex: Texture2D = HEART
+	if id != -2:
+		tex = game.catalog[id].icon if game else PREVIEW[id]
+	if not tex:
+		return
+	if not crops.has(tex):
+		var img := tex.get_image()
+		if img.is_compressed():
+			img.decompress()
+		crops[tex] = Rect2(img.get_used_rect())
+	var region: Rect2 = crops[tex]
+	var extent := region.size * width / maxf(1, maxf(region.size.x,region.size.y))
+	draw_texture_rect_region(tex, Rect2(center - extent * 0.5,extent),region)
+
+
+func _draw() -> void:
+	if not is_node_ready():
+		return
+	for id in stands:
+		if game and id in game.player.inventory:
+			continue
+		var center: Vector2 = stands[id].position
+		var width := item_size * (1.1 if selected == id else 1.0)
+		if id == 6:
+			for bottle in [1,3,2]:
+				var offset := Vector2((bottle-2)*0.29,0.09 if bottle == 2 else -0.09)
+				_icon(bottle, center + width * offset, width * 0.82)
+		else:
+			_icon(id, center, width)
+
+
+# All nine source tiles include transparent outer margins. Keep the corner
+# tiles at a fixed size and stretch only the straight edges and center.
+func _frame(center: Vector2, lines: Array[String], bubble := false) -> void:
+	var font := ThemeDB.fallback_font
+	var corner := roundf(100.0 * frame_scale)
+	var line_height := ceilf(font.get_height(font_size)) + 5
+	var width := 0.0
+	var wrapped: Array[String] = []
+	for line in lines:
+		var row := ""
+		for character in line:
+			if character == "\n" or font.get_string_size(row+character,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x > max_text_width:
+				wrapped.append(row)
+				row = ""
+			if character != "\n":
+				row += character
+		wrapped.append(row)
+	lines = wrapped
+	for line in lines:
+		width = maxf(width,font.get_string_size(line,HORIZONTAL_ALIGNMENT_LEFT,-1,font_size).x)
+	var middle := Vector2(maxf(width,corner),maxf(6,lines.size()*line_height-corner*0.55)).ceil()
+	if game:
+		var limit: Vector2 = game.HALF - middle * 0.5 - Vector2.ONE * corner * 0.6
+		center = center.clamp(-limit.max(Vector2.ZERO), limit.max(Vector2.ZERO))
+	var origin := (center - middle*0.5).round()
+	var xs := [origin.x-corner,origin.x,origin.x+middle.x]
+	var ys := [origin.y-corner,origin.y,origin.y+middle.y]
+	for y in 3:
+		for x in 3:
+			var extent := Vector2(middle.x if x == 1 else corner,middle.y if y == 1 else corner)
+			dialogue.draw_texture_rect(FRAME[y*3+x],Rect2(Vector2(xs[x],ys[y]),extent),false)
+	if bubble:
+		dialogue.draw_texture_rect(TAIL,Rect2(center.x-corner*0.5,ys[2],corner,corner),false)
+	for i in lines.size():
+		var baseline := center.y + (i-lines.size()*0.5)*line_height + font.get_ascent(font_size)+2
+		dialogue.draw_string(font,Vector2(origin.x,baseline),lines[i],HORIZONTAL_ALIGNMENT_CENTER,middle.x,font_size,ink)
+
+
+func _draw_dialogue() -> void:
+	var font := ThemeDB.fallback_font
+	for id in stands:
+		if game and id in game.player.inventory:
+			continue
+		var price: int = game.price(id) if game else PREVIEW_PRICES[id]
+		var label := "%d 金币" % price
+		var pos: Vector2 = stands[id].position + Vector2(-150,price_offset)
+		dialogue.draw_string_outline(font,pos,label,HORIZONTAL_ALIGNMENT_CENTER,300,price_size,9,Color("492232"))
+		dialogue.draw_string(font,pos,label,HORIZONTAL_ALIGNMENT_CENTER,300,price_size,price_color)
+	var speech := greeting
+	if game:
+		speech = reply if reply_left > 0 else "你有 %d 枚金币，慢慢挑！" % game.coins
+	_frame(keeper.position + speech_offset, [speech], true)
+	if selected == 0 or not game:
+		return
+	var title: String = "爱心" if selected == -2 else game.catalog[selected].title
+	var description: String = "恢复 %d 点生命" % game.heal_amount if selected == -2 else game.catalog[selected].description
+	var action := _reason(selected)
+	if action.is_empty():
+		action = "按 E 购买"
+	_frame(stands[selected].position + info_offset,[title,description,"%s   ·   持有 %d 金币" % [action,game.coins]])

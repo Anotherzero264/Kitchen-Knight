@@ -1,0 +1,35 @@
+Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org
+
+[godot_ai game_helper] registered mcp capture (debugger active=false, logger=true)
+WARNING: res://main_scene/rooms.tscn:8 - ext_resource, invalid UID: uid://c0eg1r0ueb1ng - using text path instead: res://enemy/fish_boss.tscn
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/fish_dash.gd:11)
+WARNING: res://enemy/fish_boss.tscn:9 - ext_resource, invalid UID: uid://cg58krwykmpny - using text path instead: res://enemy/fish_boss.gd
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/fish_dash.gd:11)
+WARNING: res://main_scene/rooms.tscn:10 - ext_resource, invalid UID: uid://cd3hjm3aoa1jr - using text path instead: res://main_scene/health_bar.gd
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/fish_dash.gd:11)
+WARNING: res://main_scene/boss_test.tscn:4 - ext_resource, invalid UID: uid://0mwqs2v8e71s - using text path instead: res://main_scene/boss_test.gd
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/fish_dash.gd:11)
+Dash 1 reached (2021.564, 21.43151)
+Dash 2 reached (-2023.265, 576.7619)
+Dash 3 reached (1428.002, -940.1404)
+WARNING: res://main_scene/rooms.tscn:8 - ext_resource, invalid UID: uid://c0eg1r0ueb1ng - using text path instead: res://enemy/fish_boss.tscn
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/fish_dash.gd:85)
+WARNING: res://main_scene/rooms.tscn:10 - ext_resource, invalid UID: uid://cd3hjm3aoa1jr - using text path instead: res://main_scene/health_bar.gd
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/fish_dash.gd:85)
+WARNING: res://main_scene/boss_test.tscn:4 - ext_resource, invalid UID: uid://0mwqs2v8e71s - using text path instead: res://main_scene/boss_test.gd
+   at: load (scene/resources/resource_format_text.cpp:501)
+   GDScript backtrace (most recent call first):
+       [0] run (res://tests/fish_dash.gd:85)
+Fish dash passed

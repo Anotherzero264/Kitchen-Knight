@@ -1,0 +1,17 @@
+[gd_scene format=3 uid="uid://bj4tab6pjsjos"]
+
+[ext_resource type="PackedScene" uid="uid://cee25yncrq8he" path="res://main_scene/rooms.tscn" id="rooms"]
+[ext_resource type="Script" uid="uid://0mwqs2v8e71s" path="res://main_scene/boss_test.gd" id="test"]
+
+[node name="BossTest" unique_id=2123347052 instance=ExtResource("rooms")]
+script = ExtResource("test")
+player_start = Vector2(-900, 0)
+starting_weapon = 0
+start_invincible = false
+debug_tools = true
+
+[node name="HealthBar" parent="RunHUD" parent_id_path=PackedInt32Array(643951386) index="0" unique_id=1956614774]
+offset_left = 0.0
+offset_top = 0.0
+offset_right = 1050.0
+offset_bottom = 70.0
