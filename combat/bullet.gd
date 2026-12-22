@@ -1,6 +1,7 @@
 extends Node2D
 
 const AttackArea = preload("res://combat/attack_area.gd")
+const HitParticles = preload("res://combat/hit_particles.gd")
 
 @export var speed: float = 850.0
 @export var lifetime: float = 1.2
@@ -64,6 +65,13 @@ func _hits_obstacle(motion: Vector2) -> bool:
 
 
 func _on_enemy_hit(_enemy: Node2D, _offset: Vector2) -> void:
+	if attack_area.target_group != &"player":
+		var color := Color("#df543b")
+		if sprite.texture.resource_path.ends_with("saucebullet_02.png"):
+			color = Color("#ffce39")
+		elif sprite.texture.resource_path.ends_with("saucebullet_03.png"):
+			color = Color("#fff3dd")
+		HitParticles.spawn(self, global_position, color, 0, direction)
 	GameAudio.play_sound("泡泡糖命中" if attack_area.target_group == &"player" else "酱汁命中", "", 40)
 	_expire()
 

@@ -3,6 +3,10 @@ extends CharacterBody2D
 const WalkWobble = preload("res://player/walk_wobble.gd")
 const WeaponStatus = preload("res://combat/weapon_status.gd")
 const EnemySeparation = preload("res://enemy/enemy_separation.gd")
+const BurnFlame = preload("res://combat/burn_flame.gd")
+const PepperParticles = preload("res://combat/hit_particles.gd")
+var burn_flame: Node2D
+var pepper_fx_cooldown := 0.0
 
 @export var move_speed: float = 140.0
 @export var sprite_faces_left := false
@@ -46,12 +50,16 @@ var pepper_damage := 0.0
 
 
 func expose_to_pepper(slow: float, damage: float) -> void:
+	if damage > 0.0 and pepper_fx_cooldown <= 0.0:
+		pepper_fx_cooldown = 0.55
+		PepperParticles.spawn(self, global_position, Color("#a28c74"), 3, Vector2.UP)
 	# Clouds run before enemies. Only the strongest exposure counts per tick.
 	pepper_slow = maxf(pepper_slow, slow)
 	pepper_damage = maxf(pepper_damage, damage)
 
 
 func _physics_process(delta: float) -> void:
+	pepper_fx_cooldown = maxf(0.0, pepper_fx_cooldown - delta)
 	hurt_animation_cooldown = maxf(0.0, hurt_animation_cooldown - delta)
 	var movement_factor := 1.0 - pepper_slow
 	pepper_slow = 0.0
@@ -216,6 +224,10 @@ func receive_weapon_status(effect: WeaponHit) -> void:
 		if effect.slow_fraction > 0.0 and effect.slow_seconds > 0.0 and weapon_status.slow_remaining <= 0.0:
 			GameAudio.play_sound("敌人被减速", "", 60)
 		weapon_status.apply(effect)
+		if weapon_status.burn_remaining > 0.0 and not is_instance_valid(burn_flame):
+			burn_flame = BurnFlame.new()
+			burn_flame.enemy = self
+			add_child(burn_flame)
 
 
 func _play_death() -> void:
