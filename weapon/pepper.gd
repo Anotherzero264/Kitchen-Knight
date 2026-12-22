@@ -15,10 +15,13 @@ const Cloud = preload("res://combat/pepper_cloud.gd")
 @export_range(30.0, 600.0, 5.0, "suffix:px") var radius := 230.0
 @export_range(0.1, 2.0, 0.05, "suffix:s") var spread_seconds := 0.65
 @export var smoke_material: ShaderMaterial
+@onready var bottle_rest_x := bottle_sprite.position.x
 
 
 func _aim_at_mouse() -> void:
 	var side := 1.0 if get_global_mouse_position().x >= global_position.x else -1.0
+	bottle_sprite.flip_h = side > 0.0
+	bottle_sprite.position.x = -bottle_rest_x if bottle_sprite.flip_h else bottle_rest_x
 	var tilt := smoothstep(0.0, 0.24, cooldown)
 	global_rotation = side * lerpf(1.58, 2.13, tilt)
 

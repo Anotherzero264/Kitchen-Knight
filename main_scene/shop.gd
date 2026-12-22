@@ -1,5 +1,7 @@
 @tool
 extends Node2D
+const CHEESE = preload("res://asset/frame/cheese.png")
+@export_range(16, 120, 1) var price_icon_size := 42.0
 
 const FRAME := [
 	preload("res://asset/frame/frame_left_top.png"), preload("res://asset/frame/frame_top.png"), preload("res://asset/frame/frame_right_top.png"),
@@ -15,15 +17,16 @@ const PREVIEW := {
 	2: preload("res://asset/weapon/sauce_02_default.png"),
 	3: preload("res://asset/weapon/sauce_03_default.png")
 }
-const PREVIEW_PRICES := {7:10, 5:10, 6:5, -2:3}
+const PREVIEW_PRICES := {7:10, 5:12, 6:8, -2:3}
 @export_group("Goods")
 @export_range(60,220) var item_size := 150
 @export_range(40,320) var interaction_radius := 175
+@export_range(20, 180, 1) var purchase_radius := 95.0
 @export_range(50,180) var price_offset := 112
 @export_range(20,48) var price_size := 34
 @export var price_color := Color("fff0ac")
 @export_group("Dialogue")
-@export var greeting := "欢迎光临！靠近商品，按 E 购买。"
+@export var greeting := "欢迎光临！碰到商品即可购买。"
 @export var returning := "又见面啦，看看还缺点什么？"
 @export var thanks := "多谢惠顾，路上小心！"
 @export var healed := "吃饱了才有力气打架！"
@@ -44,6 +47,7 @@ var reply := ""
 var reply_left := 0.0
 var crops := {}
 var last_display := []
+var touched_goods := {}
 
 
 func _ready() -> void:
@@ -54,6 +58,7 @@ func _ready() -> void:
 
 func welcome(first_visit: bool) -> void:
 	selected = 0
+	touched_goods.clear()
 	last_display.clear()
 	_say(greeting if first_visit else returning)
 
@@ -101,7 +106,7 @@ func _reason(id: int) -> String:
 	if id == -2 and game.player.health >= game.player.max_health:
 		return "生命已经满啦！"
 	if game.coins < game.price(id):
-		return "还差 %d 枚金币。" % (game.price(id) - game.coins)
+		return "还差 %d 块芝士。" % (game.price(id) - game.coins)
 	if id == -2 and not game.can_buy(id):
 		return "先留够买装备的钱吧！"
 	if id == 6 and not game.can_buy(id):
@@ -123,6 +128,26 @@ func purchase_nearest() -> void:
 	game.buy(id)
 	selected = nearest()
 	_say(healed if id == -2 else thanks)
+
+
+func collect_touched_goods() -> void:
+	if not visible or game.room != game.shop_room() or game.remaining > 0:
+		return
+	for id in stands:
+		var touching: bool = stands[id].global_position.distance_to(game.player.global_position) <= purchase_radius
+		if not touching:
+			touched_goods.erase(id)
+			continue
+		if touched_goods.has(id) or id in game.player.inventory:
+			continue
+		touched_goods[id] = true
+		if not game.can_buy(id):
+			GameAudio.play_sound("购买失败")
+			_say(_reason(id))
+			continue
+		game.buy(id)
+		selected = nearest()
+		_say(healed if id == -2 else thanks)
 
 
 func _icon(id: int, center: Vector2, width: float) -> void:
@@ -201,13 +226,18 @@ func _draw_dialogue() -> void:
 		if game and id in game.player.inventory:
 			continue
 		var price: int = game.price(id) if game else PREVIEW_PRICES[id]
-		var label := "%d 金币" % price
-		var pos: Vector2 = stands[id].position + Vector2(-150,price_offset)
-		dialogue.draw_string_outline(font,pos,label,HORIZONTAL_ALIGNMENT_CENTER,300,price_size,9,Color("492232"))
-		dialogue.draw_string(font,pos,label,HORIZONTAL_ALIGNMENT_CENTER,300,price_size,price_color)
+		var label := str(price)
+		var extent := CHEESE.get_size() * price_icon_size / maxf(CHEESE.get_width(), CHEESE.get_height())
+		var text_width := font.get_string_size(label, HORIZONTAL_ALIGNMENT_LEFT, -1, price_size).x
+		var center: Vector2 = stands[id].position + Vector2(0, price_offset)
+		var left := center.x - (extent.x + 8.0 + text_width) * 0.5
+		dialogue.draw_texture_rect(CHEESE, Rect2(Vector2(left, center.y - extent.y * 0.5), extent), false)
+		var pos := Vector2(left + extent.x + 8.0, center.y + (font.get_ascent(price_size) - font.get_descent(price_size)) * 0.5)
+		dialogue.draw_string_outline(font,pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,price_size,9,Color("492232"))
+		dialogue.draw_string(font,pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,price_size,price_color)
 	var speech := greeting
 	if game:
-		speech = reply if reply_left > 0 else "你有 %d 枚金币，慢慢挑！" % game.coins
+		speech = reply if reply_left > 0 else "慢慢挑！"
 	_frame(keeper.position + speech_offset, [speech], true)
 	if selected == 0 or not game:
 		return
@@ -215,5 +245,5 @@ func _draw_dialogue() -> void:
 	var description: String = "恢复 %d 点生命" % game.heal_amount if selected == -2 else game.catalog[selected].description
 	var action := _reason(selected)
 	if action.is_empty():
-		action = "按 E 购买"
-	_frame(stands[selected].position + info_offset,[title,description,"%s   ·   持有 %d 金币" % [action,game.coins]])
+		action = "碰到即可购买"
+	_frame(stands[selected].position + info_offset,[title,description,action])

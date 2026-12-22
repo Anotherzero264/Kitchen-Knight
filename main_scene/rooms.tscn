@@ -4,6 +4,8 @@
 [ext_resource type="PackedScene" uid="uid://cu5ajop5ioe3m" path="res://player/player.tscn" id="2"]
 [ext_resource type="PackedScene" uid="uid://bhx2a2jowmlhy" path="res://main_scene/normal_room.tscn" id="3_room"]
 [ext_resource type="PackedScene" uid="uid://c7acnhrsk1djv" path="res://enemy/burger.tscn" id="b"]
+[ext_resource type="Script" uid="uid://86i6eewpjlaw" path="res://main_scene/cheese_counter.gd" id="cheese_counter"]
+[ext_resource type="Texture2D" uid="uid://c16il6jkujj1m" path="res://asset/frame/cheese.png" id="cheese_icon"]
 [ext_resource type="Script" uid="uid://be5b801jec011" path="res://main_scene/encounter.gd" id="enc"]
 [ext_resource type="PackedScene" uid="uid://c0eg1r0ueb1ng" path="res://enemy/fish_boss.tscn" id="fish"]
 [ext_resource type="PackedScene" uid="uid://jkx1p3uunc1u" path="res://enemy/gumball_machine.tscn" id="g"]
@@ -28,6 +30,7 @@ title = "初试菜刀"
 enemies = Array[PackedScene]([ExtResource("s"), ExtResource("s")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220)])
 reward = 1
+coins = 6
 
 [sub_resource type="Resource" id="room1"]
 script = ExtResource("enc")
@@ -35,6 +38,7 @@ title = "薄荷冲刺"
 enemies = Array[PackedScene]([ExtResource("s"), ExtResource("m")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220)])
 reward = 1
+coins = 6
 
 [sub_resource type="Resource" id="room2"]
 script = ExtResource("enc")
@@ -42,6 +46,7 @@ title = "糖果弹幕"
 enemies = Array[PackedScene]([ExtResource("g"), ExtResource("s")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220)])
 reward = 1
+coins = 6
 
 [sub_resource type="Resource" id="room3"]
 script = ExtResource("enc")
@@ -49,6 +54,7 @@ title = "汉堡开餐"
 enemies = Array[PackedScene]([ExtResource("b"), ExtResource("s"), ExtResource("s")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220), Vector2(540, 260)])
 reward = 2
+coins = 6
 food_index = 1
 
 [sub_resource type="Resource" id="room4"]
@@ -58,12 +64,14 @@ room_type = 1
 enemies = Array[PackedScene]([ExtResource("s"), ExtResource("s"), ExtResource("m"), ExtResource("m"), ExtResource("s")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220), Vector2(540, 260), Vector2(-590, -240), Vector2(30, 150)])
 reward = 3
+coins = 6
 
 [sub_resource type="Resource" id="room5"]
 script = ExtResource("enc")
 title = "旋转练习"
 enemies = Array[PackedScene]([ExtResource("s"), ExtResource("s"), ExtResource("m"), ExtResource("s")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220), Vector2(540, 260), Vector2(-590, -240)])
+coins = 1
 
 [sub_resource type="Resource" id="room6"]
 script = ExtResource("enc")
@@ -72,12 +80,14 @@ room_type = 2
 enemies = Array[PackedScene]([ExtResource("b"), ExtResource("m"), ExtResource("s")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220), Vector2(540, 260)])
 reward = 3
+coins = 1
 
 [sub_resource type="Resource" id="room7"]
 script = ExtResource("enc")
 title = "酱料连射"
 enemies = Array[PackedScene]([ExtResource("g"), ExtResource("s"), ExtResource("g")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220), Vector2(540, 260)])
+coins = 1
 
 [sub_resource type="Resource" id="room8"]
 script = ExtResource("enc")
@@ -85,6 +95,7 @@ title = "混合挑战"
 enemies = Array[PackedScene]([ExtResource("b"), ExtResource("g"), ExtResource("m"), ExtResource("s")])
 positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220), Vector2(540, 260), Vector2(-590, -240)])
 reward = 3
+coins = 1
 
 [sub_resource type="Resource" id="room9"]
 script = ExtResource("enc")
@@ -92,6 +103,7 @@ title = "最后一战"
 room_type = 3
 enemies = Array[PackedScene]([ExtResource("fish")])
 positions = Array[Vector2]([Vector2(0, 0)])
+coins = 0
 
 [sub_resource type="Resource" id="item0"]
 script = ExtResource("info")
@@ -128,14 +140,14 @@ script = ExtResource("info")
 title = "烤面包机"
 description = "左键旋转，右键弹射，拾取面包装填"
 icon = ExtResource("icon5")
-price = 10
+price = 12
 
 [sub_resource type="Resource" id="item6"]
 script = ExtResource("info")
 title = "酱料加特林"
 description = "消耗三种酱料，持续射击逐渐加速"
 icon = ExtResource("icon6")
-price = 5
+price = 8
 
 [sub_resource type="Resource" id="item7"]
 script = ExtResource("info")
@@ -166,6 +178,7 @@ y_sort_enabled = true
 
 [node name="Shop" parent="." unique_id=1652782509 instance=ExtResource("shop")]
 visible = false
+greeting = "欢迎光临！靠近商品，按 E 购买。"
 
 [node name="RunHUD" type="CanvasLayer" parent="." unique_id=643951386]
 process_mode = 3
@@ -184,8 +197,34 @@ script = ExtResource("health_bar")
 heart_size = 70
 preview_health = 13
 
-[node name="BossHealthBar" type="Control" parent="RunHUD"]
+[node name="CheeseCounter" type="Control" parent="RunHUD" unique_id=810327511]
 layout_mode = 3
+anchors_preset = 0
+offset_left = 68.0
+offset_top = 150.0
+offset_right = 268.0
+offset_bottom = 220.0
+mouse_filter = 2
+script = ExtResource("cheese_counter")
+
+[node name="Icon" type="Sprite2D" parent="RunHUD/CheeseCounter" unique_id=487775248]
+position = Vector2(35, 35)
+scale = Vector2(0.41916168, 0.41916168)
+texture = ExtResource("cheese_icon")
+
+[node name="Count" type="Label" parent="RunHUD/CheeseCounter" unique_id=1231773423]
+layout_mode = 0
+offset_left = 80.0
+offset_right = 200.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.18, 0.09228, 0.057600003, 1)
+theme_override_font_sizes/font_size = 42
+text = "0"
+vertical_alignment = 1
+
+[node name="BossHealthBar" type="Control" parent="RunHUD" unique_id=594675919]
+layout_mode = 3
+anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
@@ -194,10 +233,11 @@ offset_left = -375.0
 offset_top = -145.0
 offset_right = 375.0
 offset_bottom = -95.0
+grow_horizontal = 2
+grow_vertical = 0
 mouse_filter = 2
 script = ExtResource("health_bar")
 boss_bar = true
-heart_size = 50
 
 [node name="Overlay" type="CanvasLayer" parent="." unique_id=1915645233]
 layer = 100

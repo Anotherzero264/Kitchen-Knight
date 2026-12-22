@@ -7,6 +7,12 @@ const Machine = preload("res://enemy/gumball_machine.tscn")
 const Burger = preload("res://enemy/burger.tscn")
 const Encounter = preload("res://main_scene/encounter.gd")
 const WeaponInfo = preload("res://main_scene/weapon_info.gd")
+const CHEESE = preload("res://asset/frame/cheese.png")
+const LOOT_SHADOW = preload("res://main_scene/ground_shadow.tscn")
+const BAG_NORMAL = preload("res://asset/background/bag_closed_normal.png")
+const BAG_RARE = preload("res://asset/background/bag_closed_rare.png")
+const OPEN_NORMAL = preload("res://asset/background/bag_open_normal.png")
+const OPEN_RARE = preload("res://asset/background/bag_open_rare.png")
 const HEART = preload("res://asset/frame/heart_01.png")
 const HALF := Vector2(1160, 600)
 const ROOM_SIZES := [Vector2i.ONE, Vector2i(2,1), Vector2i(1,2), Vector2i(2,2)]
@@ -47,7 +53,7 @@ const WALL_NAMES := {
 @export_range(0, 1, 0.01) var blackout := 0.1
 @export_range(0, 1, 0.01) var fade_in := 0.22
 @export_group("Loot")
-@export_range(0, 1, 0.01) var coin_chance := 0.55
+@export_range(0, 1, 0.01) var coin_chance := 0.35
 ## 满血时敌人掉落爱心的概率。设为 0 关闭随机爱心。
 @export_range(0, 1, 0.01) var heart_chance := 0.12
 ## 低血量时的掉率上限。设为与基础概率相同可关闭动态加成。
@@ -64,6 +70,15 @@ const WALL_NAMES := {
 @export_range(10, 2000) var magnet_speed := 850.0
 @export_range(10, 150) var collect_distance := 70.0
 @export_range(30, 160) var loot_size := 90.0
+@export_group("Reward Bags")
+@export_range(1, 5, 1) var reward_coin_multiplier := 1
+@export_range(0.1, 1.0, 0.05) var bag_open_seconds := 0.35
+@export_range(0.2, 2.0, 0.05) var fountain_seconds := 0.75
+@export_range(50, 500) var fountain_radius := 240.0
+@export_range(50, 400) var fountain_height := 180.0
+@export var bag_burst_curve: Curve
+@export_range(0.0, 1.0, 0.01) var loot_shadow_opacity := 0.28
+@export var bag_collision_size := Vector2(230, 100)
 @export_group("Combat")
 @export_range(0.1, 0.7, 0.05) var food_health_ratio := 0.6
 @export_range(0.0, 500.0, 5.0) var food_move_speed := 45.0
@@ -104,6 +119,7 @@ var run_seed: int
 var sauces: Array[int] = []
 @onready var loot_root := Node2D.new()
 var loot: Array[Dictionary] = []
+var bags: Array[Dictionary] = []
 var nearby: Dictionary = {}
 var visited: Array[int] = []
 @onready var hud = $RunHUD
@@ -311,6 +327,9 @@ func unlocked(target: int) -> bool:
 	for i in range(1, target):
 		if i != shop_room() and i not in cleared:
 			return false
+	for bag in bags:
+		if bag.room < target and not bag.opened and bag.weapon > 0:
+			return false
 	for drop in loot:
 		if drop.room < target and drop.id > 0:
 			return false
@@ -502,6 +521,9 @@ func _enter(direction: Vector2i, spawn_position := Vector2.ZERO) -> void:
 		$Shop.welcome(room not in visited)
 	if room not in visited:
 		visited.append(room)
+	for bag in bags:
+		bag.node.visible = bag.room == room
+		bag.body.set_deferred("collision_layer", 1 if bag.room == room else 0)
 	for drop in loot:
 		drop.node.visible = drop.room == room
 	if room != 0 and room != shop_room() and room not in cleared:
@@ -565,52 +587,130 @@ func _complete() -> void:
 		return
 	cleared.append(room)
 	var data := current_encounter()
-	coins += data.coins
+	var weapon := -1
+	var heart := false
 	match data.reward:
 		1:
 			if not sauces.is_empty():
-				_drop(sauces.pop_back(), Vector2.ZERO)
-		2: _drop(4, Vector2.ZERO)
-		3: _drop(-2, Vector2.ZERO)
+				weapon = sauces.pop_back()
+		2: weapon = 4
+		3: heart = true
+	if room != last_room():
+		_spawn_reward_bag(weapon, heart, data.coins * reward_coin_multiplier)
+	else:
+		coins += data.coins * reward_coin_multiplier
 	GameAudio.play_sound("清空房间")
 	_update_exits()
 	if room == last_room() and player.health > 0:
 		hud.finish(true)
 
 
-func _drop(id: int, pos: Vector2) -> void:
-	GameAudio.play_sound({-1:"金币掉落", -2:"爱心掉落"}.get(id, "武器掉落"), "", 50)
+func _spawn_reward_bag(weapon: int, heart: bool, money: int) -> void:
+	var sprite := Sprite2D.new()
+	sprite.texture = BAG_RARE if weapon > 0 else BAG_NORMAL
+	sprite.position = Vector2.ZERO
+	sprite.z_index = 2
+	loot_root.add_child(sprite)
+	var shadow := _add_loot_shadow(sprite, sprite.texture, 0.30)
+	var body := StaticBody2D.new()
+	var shape := CollisionShape2D.new()
+	var capsule := RectangleShape2D.new()
+	capsule.size = bag_collision_size
+	shape.shape = capsule
+	body.add_child(shape)
+	sprite.add_child(body)
+	body.position = shadow.position
+	bags.append({"node": sprite, "body": body, "room": room, "weapon": weapon, "heart": heart, "money": money, "opened": false})
+
+
+func _add_loot_shadow(parent: Node2D, texture: Texture2D, flatten: float) -> Sprite2D:
+	var shadow := LOOT_SHADOW.instantiate() as Sprite2D
+	var image := texture.get_image()
+	if image.is_compressed():
+		image.decompress()
+	var used := Rect2(image.get_used_rect())
+	shadow.position = Vector2(used.get_center().x - texture.get_width() * 0.5, used.end.y - texture.get_height() * 0.5 - used.size.y * 0.08)
+	shadow.offset = Vector2.ZERO
+	shadow.scale = Vector2(used.size.x, used.size.y * flatten) / shadow.texture.get_size()
+	shadow.modulate.a = loot_shadow_opacity
+	parent.add_child(shadow)
+	return shadow
+
+
+func _open_bag(bag: Dictionary) -> void:
+	bag.opened = true
+	var sprite: Sprite2D = bag.node
+	var source := sprite.position
+	var origin_room: int = bag.room
+	sprite.texture = OPEN_RARE if bag.weapon > 0 else OPEN_NORMAL
+	GameAudio.play_sound("宝箱打开")
+	var tween := sprite.create_tween()
+	tween.tween_method(func(t: float):
+		var burst := bag_burst_curve.sample(t) if bag_burst_curve else sin(t * PI) * cos(t * PI * 1.2)
+		sprite.scale = Vector2(1.0 + 0.34 * burst, 1.0 - 0.42 * burst)
+	, 0.0, 1.0, bag_open_seconds)
+	var ids: Array[int] = []
+	for i in bag.money:
+		ids.append(-1)
+	if bag.heart:
+		ids.append(-2)
+	if bag.weapon > 0:
+		ids.append(bag.weapon)
+	for i in ids.size():
+		var angle := i * 2.39996 + randf_range(-0.25, 0.25)
+		var destination := toast_landing_point(source + Vector2.from_angle(angle) * randf_range(fountain_radius * 0.55, fountain_radius))
+		_drop(ids[i], source, destination, origin_room, i * 0.035)
+	_update_exits()
+
+
+func _drop(id: int, pos: Vector2, destination := Vector2.INF, origin_room := -1, delay := 0.0) -> void:
 	var node := Node2D.new()
 	node.position = toast_landing_point(pos)
 	node.z_index = 2
-	node.draw.connect(_draw_item.bind(node, id))
+	var sprite := Sprite2D.new()
+	sprite.texture = CHEESE if id == -1 else HEART if id == -2 else catalog[id].icon
+	node.add_child(sprite)
+	var shadow := _add_loot_shadow(node, sprite.texture, 0.28)
 	loot_root.add_child(node)
-	loot.append({"node":node, "id":id, "room":room})
-
-
-func _draw_item(node: Node2D, id: int) -> void:
-	var size := loot_size
-	if id == -1:
-		node.draw_circle(Vector2.ZERO, size * 0.29, Color("85432a"))
-		node.draw_circle(Vector2.ZERO, size * 0.24, Color("ffbf41"))
-		node.draw_line(Vector2(0,-10), Vector2(0,10), Color("fff2a2"), 7)
-	else:
-		node.draw_circle(Vector2.ZERO, size * 0.64, Color("fff1ca99"))
-		hud.icon(node, HEART if id == -2 else catalog[id].icon, Vector2.ZERO, size)
+	var drop := {"node": node, "id": id, "room": room if origin_room < 0 else origin_room, "landed": destination == Vector2.INF, "value": coin_value if destination == Vector2.INF else 1}
+	loot.append(drop)
+	if destination == Vector2.INF:
+		GameAudio.play_sound({-1:"金币掉落", -2:"爱心掉落"}.get(id, "武器掉落"), "", 50)
+		return
+	node.hide()
+	var start := node.position
+	var tween := node.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(func():
+		node.visible = drop.room == room
+		GameAudio.play_sound({-1:"金币掉落", -2:"爱心掉落"}.get(id, "武器掉落"), "", 50)
+	)
+	tween.tween_method(func(t: float):
+		node.position = start.lerp(destination, t)
+		sprite.position.y = -4.0 * t * (1.0 - t) * fountain_height
+		sprite.rotation = sin(t * TAU) * 0.35
+		shadow.modulate.a = loot_shadow_opacity * (1.0 - 0.55 * 4.0 * t * (1.0 - t))
+	, 0.0, 1.0, fountain_seconds * randf_range(0.8, 1.2))
+	tween.tween_callback(func(): drop.landed = true)
 
 
 func _collect(delta: float) -> void:
-	nearby = {}
-	var best := interact_distance
+	for bag in bags:
+		if bag.room == room and not bag.opened:
+			var sprite: Sprite2D = bag.node
+			if Rect2(sprite.position - sprite.texture.get_size() * 0.5, sprite.texture.get_size()).grow(collect_distance * 0.5).has_point(player.position):
+				_open_bag(bag)
 	for drop in loot.duplicate():
-		if drop.room != room:
+		if drop.room != room or not drop.landed:
 			continue
 		var node: Node2D = drop.node
+		var sprite: Sprite2D = node.get_child(0)
 		var dist := node.position.distance_to(player.position)
 		if drop.id > 0:
-			if dist <= best:
-				best = dist
-				nearby = drop
+			if Rect2(node.position - sprite.texture.get_size() * 0.5, sprite.texture.get_size()).grow(collect_distance * 0.5).has_point(player.position):
+				player.obtain(drop.id)
+				_take(drop)
+				_update_exits()
 			continue
 		if drop.id == -2 and player.health >= player.max_health:
 			continue
@@ -618,19 +718,12 @@ func _collect(delta: float) -> void:
 			node.position = node.position.move_toward(player.position, magnet_speed * delta)
 		if dist <= collect_distance:
 			if drop.id == -1:
-				coins += coin_value
+				coins += drop.value
 			else:
 				heal()
 			_take(drop)
-	if Input.is_action_just_pressed("interact"):
-		if nearby:
-			player.obtain(nearby.id)
-			_take(nearby)
-			nearby = {}
-			_update_exits()
-		elif room == shop_room() and remaining == 0:
-			$Shop.purchase_nearest()
-
+	if room == shop_room() and remaining == 0:
+		$Shop.collect_touched_goods()
 
 func _take(drop: Dictionary) -> void:
 	loot.erase(drop)
