@@ -71,6 +71,8 @@ func _on_enemy_hit(_enemy: Node2D, _offset: Vector2) -> void:
 			color = Color("#ffce39")
 		elif sprite.texture.resource_path.ends_with("saucebullet_03.png"):
 			color = Color("#fff3dd")
+			if is_instance_valid(_enemy) and _enemy.has_method("add_mayonnaise_splash"):
+				_enemy.add_mayonnaise_splash(global_position)
 		HitParticles.spawn(self, global_position, color, 0, direction)
 	GameAudio.play_sound("泡泡糖命中" if attack_area.target_group == &"player" else "酱汁命中", "", 40)
 	_expire()

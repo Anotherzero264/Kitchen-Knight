@@ -4,6 +4,8 @@ const WalkWobble = preload("res://player/walk_wobble.gd")
 const WeaponStatus = preload("res://combat/weapon_status.gd")
 const EnemySeparation = preload("res://enemy/enemy_separation.gd")
 const BurnFlame = preload("res://combat/burn_flame.gd")
+const MayoSlow = preload("res://combat/mayonnaise_slow.gd")
+var mayo_slow: Node2D
 const PepperParticles = preload("res://combat/hit_particles.gd")
 var burn_flame: Node2D
 var pepper_fx_cooldown := 0.0
@@ -38,6 +40,11 @@ var pepper_fx_cooldown := 0.0
 @export_range(0.0, 100.0, 1.0) var burn_particle_head_gap := 22.0
 @export_range(1.0, 3.0, 0.05) var burn_flash_scale := 1.45
 @export_range(0.05, 0.6, 0.01) var burn_flash_seconds := 0.18
+@export_group("Mayonnaise Slow")
+@export var mayo_color := Color("#fff6d9")
+@export_range(0.0, 1.0, 0.05) var mayo_opacity := 0.90
+@export_range(10.0, 150.0, 1.0) var mayo_splash_radius := 40.0
+@export_range(0.1, 1.5, 0.05) var mayo_fade_seconds := 0.35
 @export_group("")
 @export_range(1.0, 10000.0, 100.0) var hit_recoil_deceleration := 2600.0
 
@@ -241,6 +248,16 @@ func receive_weapon_status(effect: WeaponHit) -> void:
 			burn_flame = BurnFlame.new()
 			burn_flame.enemy = self
 			add_child(burn_flame)
+
+
+func add_mayonnaise_splash(point: Vector2) -> void:
+	if health <= 0 or weapon_status.slow_remaining <= 0.0:
+		return
+	if not is_instance_valid(mayo_slow):
+		mayo_slow = MayoSlow.new()
+		mayo_slow.enemy = self
+		sprite.add_child(mayo_slow)
+	mayo_slow.add_splash(point)
 
 
 func _play_death() -> void:
