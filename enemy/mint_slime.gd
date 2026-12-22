@@ -57,7 +57,7 @@ func _get_chase_velocity() -> Vector2:
 
 	dash_armed = false
 	var direction := global_position.direction_to(player.global_position)
-	var speed := move_speed * crawl_fast_multiplier * (1.0 - weapon_status.slow_fraction)
+	var speed := move_speed * crawl_fast_multiplier
 	dash_velocity = direction * speed
 	current_dash_velocity = dash_velocity
 	return dash_velocity

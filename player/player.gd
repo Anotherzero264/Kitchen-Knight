@@ -147,7 +147,10 @@ func _physics_process(delta: float) -> void:
 		var direction := Input.get_vector(
 			"move_left", "move_right", "move_up", "move_down"
 		)
-		velocity = direction * move_speed * (1.0 - weapon_status.slow_fraction)
+		var slow := weapon_status.slow_fraction
+		for trail in get_tree().get_nodes_in_group(&"fish_sauce_trails"):
+			slow = maxf(slow, trail.slow_at(ground_shadow.global_position))
+		velocity = direction * move_speed * (1.0 - slow)
 	else:
 		velocity = knockback_velocity
 		knockback_velocity = knockback_velocity.move_toward(Vector2.ZERO, knockback_deceleration * delta)

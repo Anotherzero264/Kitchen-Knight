@@ -1,16 +1,89 @@
 extends "res://enemy/slime.gd"
 
-enum Phase { CHASE, AIM, DASH, DRIFT }
+enum Phase { CHASE, AIM, DASH, DRIFT, RECOAT, RECOAT_LOWER }
 enum Appearance { NORMAL, SAUCE }
 
 @export_group("酱汁状态")
-@export var initial_appearance := Appearance.NORMAL
 @export var sauce_frames: SpriteFrames = preload("res://enemy/fish_sauce_frames.tres")
-@export var enable_sauce_phase := true
-@export_range(0.0, 1.0, 0.01) var sauce_health_ratio := 0.5
+@export_range(0, 500, 1) var max_shield := 30.0
+@export_range(0.1, 5.0, 0.05, "suffix:s") var recoat_flop_seconds := 0.65
+@export_range(0.1, 2.0, 0.01, "suffix:s") var recoat_flip_seconds := 0.45
+@export_range(0.5, 10.0, 0.05, "suffix:s") var recoat_duration := 2.5
+@export_range(0.1, 10.0, 0.1, "suffix:s") var recoat_walk_seconds := 2.0
+@export_range(0, 300, 5, "suffix:px") var recoat_hop_distance := 95.0
+@export_range(0, 200, 5, "suffix:px") var recoat_hop_height := 85.0
+## 横轴是恢复时间比例，纵轴是醋覆盖比例。
+@export var sauce_recovery_curve: Curve
+@export_group("醋轨迹")
+## 原地恢复时，每拍地一次，酱汁椭圆的两个半径各增加的距离。
+@export_range(0.0, 60.0, 1.0, "suffix:px") var recoat_sauce_growth := 14.0
+@export_range(0.0, 1.0, 0.05) var recoat_sauce_variation := 0.95
+var recoat_pool: Dictionary = {}
+var recoat_pool_radius := Vector2.ZERO
+## 玩家脚下有醋时降低的移动速度百分比，离开后立即解除。
+@export_range(0.0, 100.0, 1.0, "suffix:%") var sauce_trail_slow_percent := 20.0
+@export_range(0.2, 10.0, 0.1, "suffix:s") var sauce_trail_lifetime := 4.0
+@export_range(0.1, 4.0, 0.1, "suffix:s") var sauce_trail_fade := 1.1
+@export_range(0.3, 1.0, 0.05) var sauce_trail_shadow_ratio := 0.8
+@export var sauce_trail_color := Color("702811")
+@export var sauce_trail_rim := Color("88341c")
+@export var sauce_trail_glint := Color("efae95")
+@export_range(0.0, 1.0, 0.05) var sauce_trail_gloss := 0.85
+@export_range(0.0, 1.0, 0.01) var sauce_trail_opacity := 0.65
+@export_range(0.0, 0.7, 0.01) var sauce_trail_groove_width := 0.35
+@export_range(0.0, 1.0, 0.05) var sauce_trail_groove_strength := 0.9
+const SAUCE_TRAIL = preload("res://enemy/fish_sauce_trail.gd")
+var sauce_trail: Node2D
+var trail_previous := Vector2.INF
+var trail_distance := 0.0
+@export_group("酱汁状态")
+@export_range(1, 5, 1) var recoat_flop_rounds := 3
+@export_range(1, 5, 1) var recoat_dash_count := 2
+var recovery_dash := false
+var recoat_pending := false
+var recoat_left := 0.0
+var recoat_total := 0.0
+var recoat_time_scale := 1.0
+var recoat_round := 0
+var recoat_flipped := false
+@export_range(0.05, 4.0, 0.05, "suffix:s") var sauce_fade_seconds := 1.2
+@export_range(0, 32) var shell_piece_count := 10
+@export_range(0, 1000, 10, "suffix:px/s") var shell_piece_speed := 410.0
+@export_range(0.1, 1.5, 0.05, "suffix:s") var shell_piece_lifetime := 0.55
+var sauce_amount := 0.0
+var sauce_tween: Tween
+@onready var shield: float = max_shield
+var normal_frames: SpriteFrames
 var appearance := Appearance.NORMAL
 
 @onready var fish: AnimatedSprite2D = $FootPivot/Fish
+@onready var squash_pivot: Marker2D = $FootPivot/SquashPivot
+var squash_center := Vector2.ZERO
+var squash_gradient := 0.0
+
+@export_group("摇摆走路")
+@export_range(0.25, 2.0, 0.01, "suffix:s") var walk_cycle := 0.78
+## 相对尾部的最大转角。超过 90° 时鱼嘴会朝下。
+@export_range(0, 120, 1, "degrees") var walk_bend_degrees := 112.0
+## 从尾端到开始弯曲的位置，占站立高度的比例。
+@export_range(0, 0.55, 0.01) var straight_tail_ratio := 0.36
+## 从贴图顶部往下，鱼嘴和眼睛一起摆动。设为 0 恢复原始弯曲。
+@export_range(0, 160, 1, "suffix:px") var head_sway_guard := 96.0
+## 从 SquashPivot 向上、向下各保护多少像素。范围内只摆动，范围外渐进挤压。
+@export_range(0, 660, 1, "suffix:px") var squash_free_radius := 220.0
+## 与左右摆动共用曲线，每半个周期换一次支撑侧。
+@export_range(0, 15, 0.5, "degrees") var walk_tilt := 6.0
+@export_range(0, 0.3, 0.01) var head_delay := 0.14
+@export_range(0, 0.2, 0.005) var walk_squash := 0.065
+@export var sway_curve: Curve
+@export var step_curve: Curve
+var walk_phase := 0.0
+var walk_weight := 0.0
+var arc_base_y := 0.0
+var arc_radius := 0.0
+var upright_height := 1.0
+var arc_length := 0.0
+var head_angle := 0.0
 
 @export_group("贴图碰撞")
 ## 按原图像素向内收缩，鱼身与接触伤害共用该轮廓。
@@ -35,6 +108,10 @@ var last_inset := -1.0
 @export_range(1.0, 30.0, 0.5) var turn_speed := 9.0
 @export_range(200, 10000, 50, "suffix:px/s²") var chase_acceleration := 2150.0
 @export_group("冲刺漂移")
+## 冲刺和滑行时，武器击退速度乘以此倍率再除以鱼的重量。
+@export_range(0, 20, 0.5) var drift_knockback_multiplier := 6.0
+## 限制冲刺和滑行时连续命中叠加的速度，已超过上限时仍允许反向减速。
+@export_range(100, 4000, 10, "suffix:px/s") var drift_knockback_speed_limit := 1000.0
 ## 滑行每走过该距离最多转动一弧度，停车时无法转向。
 @export_range(60, 800, 5, "suffix:px") var turning_radius := 210.0
 ## 过弯时低于此速度的 55% 才会再次扑腾，不会自动补到该速度。
@@ -129,6 +206,7 @@ var outlines := {}
 var drive_velocity := Vector2.ZERO
 var yaw_speed := 0.0
 var turn_elapsed := 0.0
+var slap_turn_left := 0.0
 var locked_aim := Vector2.ZERO
 
 
@@ -141,9 +219,12 @@ func _duration(clip: StringName) -> float:
 
 
 func _ready() -> void:
-	if initial_appearance == Appearance.SAUCE and sauce_frames:
+	add_to_group("fish_boss")
+	normal_frames = fish.sprite_frames
+	if shield > 0.0 and sauce_frames:
 		fish.sprite_frames = sauce_frames
 		appearance = Appearance.SAUCE
+		sauce_amount = 1.0
 	_update_bend_geometry()
 	walk_wobble.shadow.offset = Vector2.ZERO
 	fish.frame_changed.connect(_align_feet)
@@ -157,6 +238,10 @@ func _ready() -> void:
 
 
 func _update_bend_geometry() -> void:
+	var idle := fish.sprite_frames.get_frame_texture(&"idle", 0) as AtlasTexture
+	var r := idle.region
+	upright_height = r.size.y
+	fish.material.set_shader_parameter(&"upright_px", Vector4(r.position.x, r.position.y, r.size.x, r.size.y))
 	var dash := fish.sprite_frames.get_frame_texture(&"dash", 0) as AtlasTexture
 	var region := dash.region
 	bend_center = dash.margin.position + region.size * 0.5 - dash.get_size() * 0.5
@@ -165,22 +250,96 @@ func _update_bend_geometry() -> void:
 
 
 func _update_sauce_phase() -> void:
-	if appearance == Appearance.SAUCE or not enable_sauce_phase or not sauce_frames:
+	var recoating := phase == Phase.RECOAT
+	var target := Appearance.SAUCE if (shield > 0.0 or recoating) and sauce_frames else Appearance.NORMAL
+	if appearance == target:
 		return
-	if health <= 0 or health > max_health * sauce_health_ratio:
+	appearance = target
+	if sauce_tween:
+		sauce_tween.kill()
+	if target == Appearance.NORMAL:
+		_break_shell()
+	else:
+		fish.material.set_shader_parameter(&"break_flash", 0.0)
+		_swap_frames(sauce_frames)
+	var goal := 1.0 if target == Appearance.SAUCE else 0.0
+	sauce_tween = create_tween()
+	var duration := recoat_total if recoating else sauce_fade_seconds
+	if target == Appearance.SAUCE:
+		var start := sauce_amount
+		sauce_tween.tween_method(func(t: float):
+			var progress := sauce_recovery_curve.sample(t) if sauce_recovery_curve else t * t
+			_set_sauce_amount(lerpf(start, goal, clampf(progress, 0.0, 1.0)))
+		, 0.0, 1.0, duration)
+		sauce_tween.tween_callback(_set_sauce_amount.bind(goal))
+	else:
+		sauce_tween.tween_method(_set_sauce_amount, sauce_amount, goal, duration).set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_IN_OUT)
+	if target == Appearance.NORMAL:
+		sauce_tween.tween_callback(_swap_frames.bind(normal_frames))
+
+
+func _set_sauce_amount(value: float) -> void:
+	sauce_amount = value
+	fish.material.set_shader_parameter(&"clean_mix", 1.0 - value)
+
+
+func _swap_frames(frames: SpriteFrames) -> void:
+	if fish.sprite_frames == frames:
 		return
 	var clip := fish.animation
 	var frame := fish.frame
 	var progress := fish.frame_progress
 	var speed := fish.get_playing_speed()
 	fish.frame_changed.disconnect(_align_feet)
-	fish.sprite_frames = sauce_frames
-	appearance = Appearance.SAUCE
+	fish.sprite_frames = frames
+	fish.material.set_shader_parameter(&"clean_mix", 0.0 if frames == normal_frames else 1.0 - sauce_amount)
 	_update_bend_geometry()
 	fish.play(clip, speed / fish.speed_scale if fish.speed_scale != 0.0 else 1.0)
 	fish.set_frame_and_progress(frame, progress)
 	fish.frame_changed.connect(_align_feet)
 	_align_feet()
+
+
+func _break_shell() -> void:
+	fish.material.set_shader_parameter(&"break_flash", 0.62)
+	create_tween().tween_property(fish.material, "shader_parameter/break_flash", 0.0, 0.11)
+	var body := $CollisionPolygon2D as CollisionPolygon2D
+	var points := body.polygon
+	if points.is_empty():
+		return
+	var center := Vector2.ZERO
+	for point in points:
+		center += point
+	center /= points.size()
+	for i in shell_piece_count:
+		var p := points[i * points.size() / shell_piece_count]
+		var shard := Polygon2D.new()
+		shard.polygon = PackedVector2Array([Vector2(-12,-6),Vector2(3,-10),Vector2(13,-3),Vector2(5,10),Vector2(-8,6)])
+		shard.vertex_colors = PackedColorArray([Color("ffb75a"), Color("ffd28c"), Color("bd5728"), Color("772918"), Color("a53b1d")])
+		shard.scale = Vector2.ONE * randf_range(0.6, 1.35)
+		shard.z_index = 4
+		add_child(shard)
+		shard.top_level = true
+		var start := body.to_global(center.lerp(p, 0.8))
+		var direction := body.to_global(center).direction_to(body.to_global(p))
+		var impulse := (direction + Vector2.UP * 0.65) * shell_piece_speed * randf_range(0.7, 1.2)
+		var duration := shell_piece_lifetime * randf_range(0.8, 1.15)
+		var spin_rate := randf_range(-12.0, 12.0)
+		shard.global_position = start
+		var flight := shard.create_tween()
+		flight.tween_method(func(t: float):
+			shard.global_position = start + impulse * t + Vector2.DOWN * 720.0 * t * t
+			shard.rotation = spin_rate * t
+			shard.modulate.a = 1.0 - smoothstep(duration * 0.52, duration, t)
+		, 0.0, duration, duration)
+		flight.tween_callback(shard.queue_free)
+
+
+func _damage_health(amount: float) -> void:
+	var absorbed := minf(shield, amount)
+	shield = maxf(0.0, shield - absorbed)
+	super._damage_health(amount - absorbed)
+	_update_sauce_phase()
 
 
 func _begin_chase() -> void:
@@ -205,10 +364,14 @@ func _physics_process(delta: float) -> void:
 	if not is_instance_valid(_get_chase_target()):
 		return
 	rise_left = maxf(0, rise_left - delta)
+	var walking := phase == Phase.CHASE and rise_left <= 0.0
+	var weight := clampf(get_real_velocity().length() / maxf(move_speed, 1.0), 0.0, 1.0) if walking else 0.0
+	walk_weight = move_toward(walk_weight, weight, delta * 6.0)
+	walk_phase = fposmod(walk_phase + delta * walk_weight / walk_cycle, 1.0)
 	flop_elapsed += delta
 	if flip_time >= 0.0:
 		flip_time += delta
-		if flip_time >= flip_seconds:
+		if flip_time >= _active_flip_seconds():
 			flip_time = -1.0
 	if rise_left > 0.0:
 		time_left -= delta
@@ -218,25 +381,66 @@ func _physics_process(delta: float) -> void:
 		heading = Vector2.from_angle(rotate_toward(heading.angle(), aim.angle(), turn_speed * delta))
 		if time_left <= 0.0:
 			if phase == Phase.CHASE:
-				dashes_left = dash_count
-				phase = Phase.AIM
-				time_left = windup_seconds
+				if recoat_pending and shield <= 0.0:
+					phase = Phase.RECOAT_LOWER
+					time_left = lower_seconds
+					drive_velocity = Vector2.ZERO
+				else:
+					recoat_pending = false
+					recovery_dash = max_shield > 0.0 and shield <= 0.0 and sauce_frames != null
+					dashes_left = recoat_dash_count if recovery_dash else dash_count
+					phase = Phase.AIM
+					time_left = windup_seconds
 				knockback_left = 0.0
 				hit_recoil_velocity = Vector2.ZERO
 			else:
 				_start_dash(aim)
+	elif phase == Phase.RECOAT_LOWER:
+		time_left -= delta
+		if time_left <= 0.0:
+			_begin_recoat()
+	elif phase == Phase.RECOAT:
+		recoat_left = maxf(0.0, recoat_left - delta)
+		var interval := (recoat_flop_seconds + recoat_flip_seconds) * recoat_time_scale
+		var elapsed := recoat_total - recoat_left
+		var round_index := mini(floori(elapsed / interval), recoat_flop_rounds - 1)
+		var local_time := elapsed - round_index * interval
+		if round_index != recoat_round:
+			recoat_round = round_index
+			flip_time = -1.0
+			recoat_flipped = false
+		flop_duration = recoat_flop_seconds * recoat_time_scale
+		flop_elapsed = local_time
+		_expand_recoat_pool()
+		if round_index < recoat_flop_rounds - 1 and local_time >= flop_duration and not recoat_flipped:
+			recoat_flipped = true
+			flip_time = 0.0
+			flip_to_left = not fish.flip_h
+			flip_slap_pending = false
+			heading.x = -heading.x
+			last_dash = heading
+		if recoat_left <= 0.0:
+			_update_sauce_phase()
+			if sauce_amount >= 0.999:
+				shield = max_shield
+				recovery_dash = false
+				_begin_chase()
+				rise_duration = rise_seconds
+				rise_left = rise_duration
 	var previous_progress := hop_progress
 	_update_facing()
 	hop_step = Vector2.ZERO
-	if phase == Phase.AIM and hop_progress > previous_progress:
+	if phase in [Phase.AIM, Phase.RECOAT_LOWER] and hop_progress > previous_progress:
 		if previous_progress == 0.0:
-			var distance := minf(hop_distance, global_position.distance_to(player.global_position) * 0.5)
+			var reach := recoat_hop_distance if phase == Phase.RECOAT_LOWER else hop_distance
+			var distance := minf(reach, global_position.distance_to(player.global_position) * 0.5)
 			hop_vector = _aim() * distance
 		hop_step = hop_vector * (hop_progress - previous_progress) / delta
 	var start := global_position
 	if phase == Phase.DASH or phase == Phase.DRIFT:
 		_integrate_drive(delta)
 	super._physics_process(delta)
+	_update_sauce_trail(global_position - start)
 	if health <= 0.0 or phase not in [Phase.DASH, Phase.DRIFT]:
 		return
 
@@ -258,9 +462,18 @@ func _physics_process(delta: float) -> void:
 	if phase == Phase.DRIFT:
 		if dashes_left == 0:
 			if drive_velocity.length() <= rise_speed:
-				_begin_chase()
-				rise_duration = rise_seconds
-				rise_left = rise_duration
+				if recovery_dash and shield <= 0.0:
+					recovery_dash = false
+					recoat_pending = true
+					_begin_chase()
+					rise_duration = rise_seconds
+					rise_left = rise_duration
+					time_left = rise_duration + recoat_walk_seconds
+				else:
+					recovery_dash = false
+					_begin_chase()
+					rise_duration = rise_seconds
+					rise_left = rise_duration
 		else:
 			_steer(delta, global_position - start)
 		_update_facing()
@@ -272,10 +485,114 @@ func _physics_process(delta: float) -> void:
 			yaw_speed = 0.0
 			phase = Phase.DRIFT
 			turn_elapsed = 0.0
+			slap_turn_left = 0.0
 			locked_aim = Vector2.ZERO
 			next_slap = 0
 			flop_elapsed = 0.0
 			flop_duration = drift_flop_seconds if dashes_left > 0 else 0.0
+
+
+func _update_sauce_trail(displacement: Vector2) -> void:
+	if shield <= 0.0 or health <= 0.0:
+		if is_instance_valid(sauce_trail):
+			sauce_trail.connect_next = false
+		trail_previous = Vector2.INF
+		trail_distance = 0.0
+		return
+	var shadow := walk_wobble.shadow
+	var point := shadow.global_position
+	if trail_previous == Vector2.INF:
+		trail_previous = point
+		return
+	if displacement.length_squared() < 0.01:
+		trail_previous = point
+		return
+	var extent := shadow.texture.get_size() * shadow.global_scale.abs() * sauce_trail_shadow_ratio
+	var spacing := maxf(12.0, extent.y * 0.26)
+	trail_distance = minf(trail_distance, spacing)
+	var segment := point - trail_previous
+	var length := segment.length()
+	if length > 200.0:
+		if is_instance_valid(sauce_trail):
+			sauce_trail.connect_next = false
+		trail_previous = point
+		trail_distance = 0.0
+		return
+	while trail_distance + length >= spacing:
+		var step := spacing - trail_distance
+		var center := trail_previous + segment.normalized() * step
+		_spawn_sauce_trail(center, extent, shadow.texture, displacement.normalized())
+		trail_previous = center
+		segment = point - center
+		length = segment.length()
+		trail_distance = 0.0
+	trail_distance += length
+	trail_previous = point
+
+
+func _spawn_sauce_trail(center: Vector2, extent: Vector2, texture: Texture2D, direction: Vector2) -> void:
+	if not is_instance_valid(sauce_trail):
+		sauce_trail = SAUCE_TRAIL.new()
+		sauce_trail.name = "SauceTrail"
+		sauce_trail.top_level = true
+		sauce_trail.z_as_relative = false
+		sauce_trail.z_index = -4
+		sauce_trail.texture = texture
+		sauce_trail.lifetime = sauce_trail_lifetime
+		sauce_trail.fade_seconds = sauce_trail_fade
+		sauce_trail.sauce_color = sauce_trail_color
+		sauce_trail.rim_color = sauce_trail_rim
+		sauce_trail.glint_color = sauce_trail_glint
+		sauce_trail.gloss = sauce_trail_gloss
+		sauce_trail.opacity = sauce_trail_opacity
+		sauce_trail.slow_fraction = sauce_trail_slow_percent / 100.0
+		sauce_trail.groove_width = sauce_trail_groove_width
+		sauce_trail.groove_strength = sauce_trail_groove_strength
+		add_child(sauce_trail)
+		sauce_trail.global_position = Vector2.ZERO
+	sauce_trail.deposit(center, extent, direction)
+
+
+func _expand_recoat_pool() -> void:
+	if health <= 0.0 or recoat_sauce_growth <= 0.0:
+		return
+	var progress := flop_elapsed / flop_duration
+	var beats := float(recoat_round * 3)
+	for i in 3:
+		beats += smoothstep(slap_times[i], minf(1.0, slap_times[i] + 0.24), progress)
+	if beats <= 0.0:
+		return
+	if recoat_pool.is_empty() or not is_instance_valid(sauce_trail):
+		var shadow := walk_wobble.shadow
+		var extent := shadow.texture.get_size() * shadow.global_scale.abs() * sauce_trail_shadow_ratio
+		recoat_pool_radius = extent * 0.5
+		if is_instance_valid(sauce_trail):
+			sauce_trail.connect_next = false
+		_spawn_sauce_trail(shadow.global_position, extent, shadow.texture, Vector2.ZERO)
+		sauce_trail.connect_next = false
+		recoat_pool = sauce_trail.samples.back()
+	# Expand one stationary impression, without stacking separate rings.
+	recoat_pool.radius = recoat_pool_radius * minf(beats, 1.0) + Vector2.ONE * beats * recoat_sauce_growth
+	sauce_trail.shape_pool(recoat_pool, beats, recoat_sauce_growth, recoat_sauce_variation)
+	recoat_pool.time = sauce_trail.elapsed
+	recoat_pool.start_time = sauce_trail.elapsed
+	recoat_pool.expires = sauce_trail.elapsed + sauce_trail.lifetime
+
+
+func _begin_recoat() -> void:
+	recoat_pool = {}
+	recoat_pending = false
+	phase = Phase.RECOAT
+	drive_velocity = Vector2.ZERO
+	var original_duration := recoat_flop_seconds * recoat_flop_rounds + recoat_flip_seconds * (recoat_flop_rounds - 1)
+	recoat_total = recoat_duration
+	recoat_time_scale = recoat_total / original_duration
+	recoat_left = recoat_total
+	recoat_round = 0
+	recoat_flipped = false
+	flop_elapsed = 0.0
+	flop_duration = recoat_flop_seconds * recoat_time_scale
+	_update_sauce_phase()
 
 
 func _wall_ahead(delta: float) -> bool:
@@ -297,9 +614,9 @@ func _start_dash(aim: Vector2) -> void:
 	flop_duration = dash_flop_seconds if phase == Phase.DRIFT else 0.0
 	next_slap = 0
 	if phase != Phase.DRIFT:
-		drive_velocity = aim * dash_speed * (1.0 - weapon_status.slow_fraction)
+		drive_velocity = aim * dash_speed
 	elif flop_duration <= 0.0:
-		drive_velocity += aim * dash_speed * relaunch_ratio * (1.0 - weapon_status.slow_fraction)
+		drive_velocity += aim * dash_speed * relaunch_ratio
 	phase = Phase.DASH
 	heading = aim
 	last_dash = heading
@@ -336,10 +653,14 @@ func _steer(delta: float, displacement: Vector2) -> void:
 	torque = clampf(torque, -max_torque, max_torque)
 	var limit := deg_to_rad(drift_turn_speed)
 	yaw_speed = clampf(yaw_speed + torque * delta, -limit, limit)
-	# Use actual travel after collision resolution, never the commanded speed.
 	var arc := displacement.length() / turning_radius
+	# A stranded fish can pivot on its tail during the recoil of a slap.
+	if slap_turn_left > 0.0:
+		slap_turn_left = maxf(0.0, slap_turn_left - delta)
+		arc = maxf(arc, limit * delta * smoothstep(0.0, 0.10, slap_turn_left))
 	heading = heading.rotated(clampf(yaw_speed * delta, -arc, arc)).normalized()
-	if flip_time >= 0.0 or drive_velocity.length() > dash_speed * exit_speed_ratio:
+	var needs_flip := flip_seconds > 0.0 and absf(heading.x) > 0.04 and fish.flip_h != (heading.x < 0.0)
+	if needs_flip or flip_time >= 0.0 or drive_velocity.length() > dash_speed * exit_speed_ratio:
 		return
 	var tolerance := lerpf(aim_tolerance, maxf(aim_tolerance, relaxed_aim_tolerance), grace)
 	var lined_up := absf(heading.angle_to(aim)) <= deg_to_rad(tolerance)
@@ -348,11 +669,19 @@ func _steer(delta: float, displacement: Vector2) -> void:
 		_start_dash(heading)
 
 
+func _turn_slap(impulse: float) -> void:
+	var direction := _corner_direction()
+	if turn_elapsed >= drift_flop_seconds and drive_velocity.length() < corner_speed * 0.55:
+		slap_turn_left = 0.32
+		var target := _aim() if locked_aim.is_zero_approx() else locked_aim
+		direction = direction.slerp(target, 0.5)
+	drive_velocity += direction * impulse
+
+
 func _apply_slaps() -> void:
-	var slow := 1.0 - weapon_status.slow_fraction
 	if flip_time >= 0.0:
 		if flip_slap_pending and _flip_progress() >= 0.30:
-			drive_velocity += _corner_direction() * turn_impulse * slow
+			_turn_slap(turn_impulse)
 			flip_slap_pending = false
 		next_slap = 3
 		return
@@ -363,16 +692,16 @@ func _apply_slaps() -> void:
 	if flop_duration <= 0.0:
 		# A disabled drift animation must not strand a stationary fish.
 		if phase == Phase.DRIFT and dashes_left > 0 and drive_velocity.is_zero_approx():
-			drive_velocity = _corner_direction() * turn_impulse * slow
+			_turn_slap(turn_impulse)
 		return
 	while next_slap < 3 and flop_elapsed >= slap_times[next_slap] * flop_duration:
 		var strength := 1.0 if next_slap == 0 else (0.58 if next_slap == 1 else 0.24)
 		if phase == Phase.DASH:
 			var impulse := dash_speed * relaunch_ratio if next_slap == 0 else flop_impulse * strength
-			drive_velocity += heading * impulse * slow
+			drive_velocity += heading * impulse
 		elif dashes_left > 0:
 			var power := 1.0 - 0.85 * smoothstep(corner_speed, corner_speed * 2.5, drive_velocity.length())
-			drive_velocity += _corner_direction() * turn_impulse * strength * power * slow
+			_turn_slap(turn_impulse * strength * power)
 		next_slap += 1
 
 
@@ -404,12 +733,14 @@ func _integrate_drive(delta: float) -> void:
 
 
 func _get_chase_velocity() -> Vector2:
+	if phase == Phase.RECOAT:
+		return Vector2.ZERO
 	if rise_left > 0.0:
 		drive_velocity = drive_velocity.move_toward(Vector2.ZERO, slide_friction * get_physics_process_delta_time())
 		return drive_velocity
 	if phase in [Phase.DRIFT, Phase.DASH]:
 		return drive_velocity
-	if phase == Phase.AIM:
+	if phase in [Phase.AIM, Phase.RECOAT_LOWER]:
 		drive_velocity = hop_step
 		return hop_step
 	var target := heading * move_speed * (1.0 - weapon_status.slow_fraction)
@@ -417,9 +748,13 @@ func _get_chase_velocity() -> Vector2:
 	return drive_velocity
 
 
+func _active_flip_seconds() -> float:
+	return recoat_flip_seconds * recoat_time_scale if phase == Phase.RECOAT else flip_seconds
+
+
 func _flip_progress() -> float:
 	# Keep the authored slap and landing keys while stretching the airborne section.
-	var t := clampf(flip_time / flip_seconds, 0.0, 1.0)
+	var t := clampf(flip_time / maxf(0.001, _active_flip_seconds()), 0.0, 1.0)
 	var takeoff := (1.0 - flip_air_ratio) * 0.625
 	var landing := takeoff + flip_air_ratio
 	if t < takeoff:
@@ -434,7 +769,7 @@ func _update_facing() -> void:
 	var facing := heading
 	var clip := &"idle"
 	var rate := 1.0
-	if phase == Phase.DASH or phase == Phase.DRIFT:
+	if phase in [Phase.DASH, Phase.DRIFT, Phase.RECOAT]:
 		clip = &"dash"
 		amount = 1.0
 	elif rise_left > 0.0:
@@ -442,6 +777,9 @@ func _update_facing() -> void:
 		rate = rise_seconds / rise_duration
 		amount = rise_left / rise_duration
 		facing = last_dash
+	elif phase == Phase.RECOAT_LOWER:
+		clip = &"prepare"
+		amount = 1.0 - clampf(time_left / maxf(lower_seconds, 0.001), 0.0, 1.0)
 	elif phase == Phase.AIM:
 		var duration := maxf(0.001, minf(lower_seconds, windup_seconds))
 		if time_left <= duration:
@@ -451,14 +789,21 @@ func _update_facing() -> void:
 
 	# Land just before takeoff into the dash. Recover plays the same poses grounded.
 	hop_progress = clampf(amount / 0.9, 0.0, 1.0) if clip == &"prepare" else 0.0
-	lift = 4.0 * hop_height * hop_progress * (1.0 - hop_progress)
+	var height := recoat_hop_height if phase == Phase.RECOAT_LOWER else hop_height
+	lift = 4.0 * height * hop_progress * (1.0 - hop_progress)
 	# Only compress playback when the pause is shorter than the authored clip.
 	if fish.animation != clip:
 		fish.play(clip, rate)
 	var mirror := -1.0 if facing.x < 0 else 1.0
 	var left := mirror < 0
 	var turn := 0.0
-	if phase != Phase.DRIFT or dashes_left == 0 or flip_seconds <= 0.0:
+	if phase == Phase.RECOAT:
+		if flip_time >= 0.0:
+			turn = _flip_progress()
+			left = flip_to_left if turn >= 0.82 else not flip_to_left
+		else:
+			left = fish.flip_h
+	elif phase != Phase.DRIFT or dashes_left == 0 or flip_seconds <= 0.0:
 		flip_time = -1.0
 	else:
 		# Commit to one slap even if steering oscillates around vertical.
@@ -513,6 +858,7 @@ func _update_facing() -> void:
 	fish.material.set_shader_parameter(&"roll", roll)
 	fish.material.set_shader_parameter(&"bend", bend_angle)
 	fish.rotation = clampf(visual_bank + kick, -limit, limit) + spin
+	_apply_walk(clip == &"idle", mirror)
 	_align_feet()
 	if flipped:
 		fish.reset_physics_interpolation()
@@ -522,11 +868,54 @@ func _update_facing() -> void:
 	shadow.scale = walk_wobble.shadow_rest_scale * Vector2(1.0 + walk_wobble.current_squash, 1.0)
 
 
+func _apply_walk(upright: bool, mirror: float) -> void:
+	head_angle = 0.0
+	var squash := walk_wobble.current_squash
+	squash_gradient = 0.0
+	if upright and walk_weight > 0.0 and sway_curve and step_curve:
+		var body := sway_curve.sample(walk_phase)
+		var head := sway_curve.sample(fposmod(walk_phase - head_delay, 1.0))
+		fish.rotation = deg_to_rad(walk_tilt) * body * walk_weight
+		head_angle = deg_to_rad(walk_bend_degrees) * head * walk_weight * mirror
+		squash_center = squash_pivot.position - walk_wobble.rest_position
+		var reach := upright_height * 0.5 + absf(squash_center.y) - squash_free_radius
+		if reach > 0.0:
+			squash_gradient = step_curve.sample(walk_phase) * walk_squash * walk_weight / reach
+	fish.material.set_shader_parameter(&"squash_free_radius", squash_free_radius)
+	fish.material.set_shader_parameter(&"squash_center", squash_center)
+	fish.material.set_shader_parameter(&"squash_gradient", squash_gradient)
+	fish.scale = walk_wobble.rest_scale * Vector2(1.0 + squash, 1.0 - squash)
+	# Preserve the length of the spine and leave room for the inside of the bend.
+	var usable := upright_height - head_sway_guard
+	arc_length = maxf(usable - upright_height * straight_tail_ratio, absf(head_angle) * 155.0)
+	arc_base_y = arc_length + head_sway_guard - upright_height * 0.5
+	arc_radius = arc_length / head_angle if absf(head_angle) > 0.001 else 0.0
+	fish.material.set_shader_parameter(&"walk_arc", Vector4(arc_base_y, arc_radius, head_angle, arc_length))
+
+
+func _walk_point(point: Vector2) -> Vector2:
+	var offset := point - squash_center
+	var distance_outside := maxf(0.0, absf(offset.y) - squash_free_radius)
+	var amount := squash_gradient * distance_outside
+	point.x += offset.x * amount
+	point.y -= signf(offset.y) * distance_outside * amount
+	var along := arc_base_y - point.y
+	if arc_radius == 0.0 or along <= 0.0:
+		return point
+	var angle := minf(along, arc_length) / arc_radius
+	var center := Vector2(arc_radius, arc_base_y)
+	var section := Vector2(point.x - arc_radius, -maxf(0.0, along - arc_length))
+	return center + section.rotated(angle)
+
+
 func _align_feet() -> void:
 	var texture := fish.sprite_frames.get_frame_texture(fish.animation, fish.frame)
 	if not texture:
 		return
 	pose_index = texture.get_meta(&"pose", 0)
+	if fish.sprite_frames == sauce_frames:
+		var clean := normal_frames.get_frame_texture(fish.animation, fish.frame) as AtlasTexture
+		fish.material.set_shader_parameter(&"clean_frame", clean.atlas)
 	if not outlines.has(texture):
 		outlines[texture] = _visible_outline(texture)
 	var contour := _deform_outline(outlines[texture])
@@ -537,10 +926,17 @@ func _align_feet() -> void:
 		bottom = maxf(bottom, vertical.dot(point))
 	if is_finite(bottom):
 		fish.position.x = bend_center.y * fish.scale.y * sin(fish.rotation) if pose_index == 4 else 0.0
+		if pose_index == 0 and fish.animation == &"idle":
+			var tail := _walk_point(Vector2(0, upright_height * 0.5))
+			tail.x *= mirror
+			fish.position.x = -(tail * fish.scale).rotated(fish.rotation).x
 		fish.position.y = -bottom - lift - flop_lift
 		var pose: Transform2D = $FootPivot.transform * fish.transform
 		pose.x *= mirror
 		_update_collision(texture, pose)
+		if pose_index == 0 and fish.animation == &"idle":
+			walk_wobble.shadow.position = upright_shadow_offset
+			return
 		var left := INF
 		var right := -INF
 		for point: Vector2 in contour:
@@ -551,6 +947,11 @@ func _align_feet() -> void:
 
 
 func _deform_outline(contour: PackedVector2Array) -> PackedVector2Array:
+	if pose_index == 0 and (arc_radius != 0.0 or squash_gradient != 0.0):
+		contour = contour.duplicate()
+		for i in contour.size():
+			contour[i] = _walk_point(contour[i])
+		return contour
 	if (absf(bend_angle) > 0.001 or roll != 1.0) and pose_index == 4:
 		# Forward form of fish_bend.gdshader for floor contact and shadow centering.
 		contour = contour.duplicate()
@@ -631,7 +1032,12 @@ func _visible_outline(texture: Texture2D, for_collision := false) -> PackedVecto
 		# Subdivide long edges so they follow the bent spine instead of cutting across it.
 		var result := PackedVector2Array()
 		for i in points.size():
-			var steps := maxi(1, ceili(absf(points[i].x - points[i - 1].x) / 40.0)) if texture.get_meta(&"pose", 0) == 4 else 1
+			var edge := points[i] - points[i - 1]
+			var steps := 1
+			if texture.get_meta(&"pose", 0) == 4:
+				steps = maxi(1, ceili(absf(edge.x) / 40.0))
+			elif texture.get_meta(&"pose", 0) == 0:
+				steps = maxi(1, ceili(absf(edge.y) / 24.0))
 			for j in steps:
 				result.append(offset + points[i - 1].lerp(points[i], float(j) / steps))
 		return result
@@ -648,3 +1054,7 @@ func recoil_after_hit(_offset_to_target: Vector2) -> void:
 func _set_knockback(impulse: Vector2) -> void:
 	if phase == Phase.CHASE or health <= 0:
 		super._set_knockback(impulse)
+	elif phase in [Phase.DASH, Phase.DRIFT]:
+		var limit := maxf(drive_velocity.length(), drift_knockback_speed_limit)
+		var kick := impulse * drift_knockback_multiplier / get_weight()
+		drive_velocity = (drive_velocity + kick).limit_length(limit)

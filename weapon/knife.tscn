@@ -7,6 +7,7 @@
 
 [sub_resource type="Resource" id="Resource_knife_hit"]
 script = ExtResource("7_weapon_hit")
+damage = 3.0
 knockback_speed = 480.0
 
 [sub_resource type="RectangleShape2D" id="RectangleShape2D_xms8n"]

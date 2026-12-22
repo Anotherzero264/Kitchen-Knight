@@ -55,7 +55,7 @@ func _physics_process(delta: float) -> void:
 	var movement_factor := 1.0 - pepper_slow
 	pepper_slow = 0.0
 	if pepper_damage > 0.0:
-		health = maxf(0.0, health - pepper_damage)
+		_damage_health(pepper_damage)
 		pepper_damage = 0.0
 		if is_zero_approx(health):
 			health = 0.0
@@ -168,11 +168,11 @@ func get_weight() -> float:
 	return weight
 
 
-func receive_weapon_hit(damage: int, impulse_velocity: Vector2) -> void:
+func receive_weapon_hit(damage: float, impulse_velocity: Vector2) -> void:
 	if health <= 0:
 		return
 
-	health = maxf(0.0, health - maxi(0, damage))
+	_damage_health(maxf(0.0, damage))
 	if not impulse_velocity.is_zero_approx() and base_knockback_distance > 0.0:
 		_set_knockback(impulse_velocity)
 		lethal_knockback = health == 0
@@ -190,6 +190,10 @@ func _play_hit_reaction() -> void:
 	walk_wobble.play_hurt()
 	GameAudio.play_sound("hit")
 	hurt_animation_cooldown = maxf(walk_wobble.hurt_seconds, hurt_animation_interval)
+
+
+func _damage_health(amount: float) -> void:
+	health = maxf(0.0, health - amount)
 
 
 func _set_knockback(impulse_velocity: Vector2) -> void:

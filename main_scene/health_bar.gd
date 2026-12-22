@@ -9,6 +9,8 @@ extends Control
 	set(value):
 		spacing = value
 		queue_redraw()
+@export var boss_bar := false
+@export_range(1, 30) var boss_heart_count := 15
 ## 只影响编辑器预览，-1 表示满血。
 @export_range(-1, 1000) var preview_health := -1:
 	set(value):
@@ -40,6 +42,21 @@ func _process(_delta: float) -> void:
 
 
 func _sync() -> void:
+	if boss_bar:
+		var boss := get_tree().get_first_node_in_group("fish_boss")
+		visible = Engine.is_editor_hint() or is_instance_valid(boss)
+		if not visible:
+			return
+		var limit := boss_heart_count * 2
+		var hp := limit if Engine.is_editor_hint() else ceili(clampf(boss.health / float(boss.max_health), 0.0, 1.0) * limit)
+		if maximum != limit or current != hp:
+			maximum = limit
+			current = hp
+			queue_redraw()
+		var row_width := boss_heart_count * heart_size + (boss_heart_count - 1) * spacing
+		offset_left = -row_width / 2.0
+		offset_right = row_width / 2.0
+		return
 	var player := get_node_or_null("../../Player")
 	if not player or player.get("max_health") == null:
 		return

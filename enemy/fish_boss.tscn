@@ -12,6 +12,20 @@
 [ext_resource type="Script" uid="uid://kxjj446isbei" path="res://player/walk_wobble.gd" id="motion"]
 [ext_resource type="PackedScene" path="res://main_scene/ground_shadow.tscn" id="shadow"]
 
+[sub_resource type="Curve" id="sauce_recovery"]
+_data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.5, 0.25), 1.0, 1.0, 0, 0, Vector2(1, 1), 2.0, 2.0, 0, 0]
+point_count = 3
+
+[sub_resource type="Curve" id="walk_sway"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, 0), 6.5, 6.5, 0, 0, Vector2(0.21, 1), 0.0, 0.0, 0, 0, Vector2(0.31, 0.88), 0.0, 0.0, 0, 0, Vector2(0.5, 0), -6.5, -6.5, 0, 0, Vector2(0.71, -1), 0.0, 0.0, 0, 0, Vector2(0.81, -0.88), 0.0, 0.0, 0, 0, Vector2(1, 0), 6.5, 6.5, 0, 0]
+point_count = 7
+
+[sub_resource type="Curve" id="walk_step"]
+_limits = [-1.0, 1.0, 0.0, 1.0]
+_data = [Vector2(0, -0.55), 0.0, 0.0, 0, 0, Vector2(0.23, 1), 0.0, 0.0, 0, 0, Vector2(0.36, 0.12), 0.0, 0.0, 0, 0, Vector2(0.5, -0.55), 0.0, 0.0, 0, 0, Vector2(0.73, 1), 0.0, 0.0, 0, 0, Vector2(0.86, 0.12), 0.0, 0.0, 0, 0, Vector2(1, -0.55), 0.0, 0.0, 0, 0]
+point_count = 7
+
 [sub_resource type="Curve" id="flop_height"]
 _limits = [-1.0, 1.0, 0.0, 1.0]
 _data = [Vector2(0, 0), 0.0, 0.0, 0, 0, Vector2(0.06, 0), 0.0, 0.0, 0, 0, Vector2(0.21, 1), 0.0, 0.0, 0, 0, Vector2(0.39, 0), 0.0, 0.0, 0, 0, Vector2(0.44, 0), 0.0, 0.0, 0, 0, Vector2(0.56, 0.58), 0.0, 0.0, 0, 0, Vector2(0.7, 0), 0.0, 0.0, 0, 0, Vector2(0.75, 0), 0.0, 0.0, 0, 0, Vector2(0.84, 0.24), 0.0, 0.0, 0, 0, Vector2(0.96, 0), 0.0, 0.0, 0, 0, Vector2(1, 0), 0.0, 0.0, 0, 0]
@@ -38,6 +52,13 @@ shader = ExtResource("bend")
 shader_parameter/frame_px = Vector4(0, 0, 0, 0)
 shader_parameter/bend = 0.0
 shader_parameter/roll = 1.0
+shader_parameter/upright_px = Vector4(0, 0, 0, 0)
+shader_parameter/walk_arc = Vector4(0, 0, 0, 0)
+shader_parameter/squash_center = Vector2(0, 0)
+shader_parameter/squash_gradient = 0.0
+shader_parameter/squash_free_radius = 0.0
+shader_parameter/clean_mix = 0.0
+shader_parameter/break_flash = 0.0
 
 [sub_resource type="AtlasTexture" id="pose4"]
 atlas = ExtResource("art4")
@@ -134,7 +155,7 @@ point_count = 3
 [sub_resource type="Resource" id="damage"]
 script = ExtResource("hit")
 damage = 2
-knockback_speed = 900.0
+knockback_speed = 1300.0
 
 [node name="FishBoss" type="CharacterBody2D" unique_id=834599465 groups=["enemy"]]
 position = Vector2(1, 2)
@@ -142,11 +163,25 @@ collision_mask = 2
 motion_mode = 1
 max_slides = 1
 script = ExtResource("fish")
-initial_appearance = 1
-dash_speed = 1000.0
+recoat_hop_distance = 200.0
+recoat_hop_height = 200.0
+sauce_recovery_curve = SubResource("sauce_recovery")
+recoat_sauce_growth = 40.0
+sauce_trail_opacity = 0.9
+sauce_fade_seconds = 0.8
+walk_cycle = 0.6
+walk_bend_degrees = 90.0
+straight_tail_ratio = 0.3
+walk_tilt = 15.0
+head_delay = 0.25
+walk_squash = 0.02
+sway_curve = SubResource("walk_sway")
+step_curve = SubResource("walk_step")
+dash_speed = 1400.0
 dash_distance = 500.0
 hop_distance = 300.0
 hop_height = 220.0
+drift_knockback_multiplier = 12.5
 turn_impulse = 250.0
 flop_impulse = 120.0
 relaunch_ratio = 0.55
@@ -171,9 +206,11 @@ position = Vector2(0, 100)
 material = SubResource("bend_material")
 position = Vector2(0, -323)
 sprite_frames = SubResource("fish_frames")
-animation = &"prepare"
-frame = 4
-frame_progress = 1.0
+animation = &"idle"
+
+[node name="SquashPivot" type="Marker2D" parent="FootPivot" unique_id=1669668022]
+position = Vector2(0, -439)
+gizmo_extents = 288.5
 
 [node name="CollisionPolygon2D" type="CollisionPolygon2D" parent="." unique_id=273043153]
 
