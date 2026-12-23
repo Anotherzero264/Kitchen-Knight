@@ -1,4 +1,4 @@
-[gd_scene format=3 uid="uid://c0eg1r0ueb1ng"]
+[gd_scene format=4 uid="uid://c0eg1r0ueb1ng"]
 
 [ext_resource type="Texture2D" uid="uid://dwkvjae25sds7" path="res://asset/character/enemy/fish/fish_default_0001.png" id="art0"]
 [ext_resource type="Texture2D" uid="uid://c42icvsdlrqkj" path="res://asset/character/enemy/fish/fish_default_0002.png" id="art1"]
@@ -59,6 +59,12 @@ shader_parameter/squash_gradient = 0.0
 shader_parameter/squash_free_radius = 0.0
 shader_parameter/clean_mix = 0.0
 shader_parameter/break_flash = 0.0
+shader_parameter/mayo_splashes = PackedVector4Array(0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0)
+shader_parameter/mayo_count = 0
+shader_parameter/mayo_frame = Vector4(0, 0, 0, 0)
+shader_parameter/mayo_horizontal = false
+shader_parameter/mayo_strength = 0.0
+shader_parameter/mayo_tint = Color(1, 0.96, 0.8, 1)
 
 [sub_resource type="AtlasTexture" id="pose4"]
 atlas = ExtResource("art4")
@@ -163,6 +169,7 @@ collision_mask = 2
 motion_mode = 1
 max_slides = 1
 script = ExtResource("fish")
+max_shield = 40.0
 recoat_hop_distance = 200.0
 recoat_hop_height = 200.0
 sauce_recovery_curve = SubResource("sauce_recovery")
@@ -191,7 +198,7 @@ flop_pitch_curve = SubResource("flop_pitch")
 flop_bend_curve = SubResource("flop_bend")
 flip_bend_curve = SubResource("flip_bend")
 move_speed = 300.0
-max_health = 100
+max_health = 200
 weight = 12.0
 friction = 3.0
 

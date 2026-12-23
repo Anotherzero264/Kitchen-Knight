@@ -1,22 +1,21 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://baflhs7j3l0lp"]
 
-[ext_resource type="PackedScene" path="res://weapon/gun.tscn" id="1_base"]
-[ext_resource type="Texture2D" path="res://asset/weapon/sauce_02_hand_default.png" id="2_bottle"]
-[ext_resource type="Texture2D" path="res://asset/weapon/sauce_02_hand.png" id="3_squeezed"]
-[ext_resource type="Texture2D" path="res://asset/weapon/saucebullet_02.png" id="4_bullet"]
-[ext_resource type="Script" path="res://combat/weapon_hit.gd" id="5_hit"]
+[ext_resource type="PackedScene" uid="uid://byt7dfxdf0y0w" path="res://weapon/gun.tscn" id="1_base"]
+[ext_resource type="Texture2D" uid="uid://c18lkscmft7lk" path="res://asset/weapon/sauce_02_hand_default.png" id="2_bottle"]
+[ext_resource type="Texture2D" uid="uid://c2qmosrry3nw" path="res://asset/weapon/sauce_02_hand.png" id="3_squeezed"]
+[ext_resource type="Texture2D" uid="uid://b7sc1hhowb5ia" path="res://asset/weapon/saucebullet_02.png" id="4_bullet"]
+[ext_resource type="Script" uid="uid://0o0lkgkum618" path="res://combat/weapon_hit.gd" id="5_hit"]
 
 [sub_resource type="Resource" id="Resource_mustard_hit"]
 script = ExtResource("5_hit")
-damage = 1
 knockback_speed = 100.0
 burn_damage_per_second = 1
 burn_seconds = 4.0
 
-[node name="MustardGun" instance=ExtResource("1_base")]
+[node name="MustardGun" unique_id=2046394761 instance=ExtResource("1_base")]
 hit_effect = SubResource("Resource_mustard_hit")
-squeezed_texture = ExtResource("3_squeezed")
 bullet_texture = ExtResource("4_bullet")
+squeezed_texture = ExtResource("3_squeezed")
 
-[node name="Sprite2D" parent="." index="0"]
+[node name="Sprite2D" parent="." index="0" unique_id=1188806723]
 texture = ExtResource("2_bottle")

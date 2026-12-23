@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" uid="uid://cu5ajop5ioe3m" path="res://player/player.tscn" id="2"]
 [ext_resource type="PackedScene" uid="uid://bhx2a2jowmlhy" path="res://main_scene/normal_room.tscn" id="3_room"]
 [ext_resource type="PackedScene" uid="uid://c7acnhrsk1djv" path="res://enemy/burger.tscn" id="b"]
+[ext_resource type="PackedScene" uid="uid://d4yarb1j75jk" path="res://main_scene/boss_intro.tscn" id="boss_intro"]
 [ext_resource type="Script" uid="uid://86i6eewpjlaw" path="res://main_scene/cheese_counter.gd" id="cheese_counter"]
 [ext_resource type="Texture2D" uid="uid://c16il6jkujj1m" path="res://asset/frame/cheese.png" id="cheese_icon"]
 [ext_resource type="Script" uid="uid://be5b801jec011" path="res://main_scene/encounter.gd" id="enc"]
@@ -23,6 +24,8 @@
 [ext_resource type="PackedScene" uid="uid://bl6lwbmxw8yl2" path="res://enemy/mint_slime.tscn" id="m"]
 [ext_resource type="PackedScene" uid="uid://v5dv1n168x07" path="res://enemy/slime.tscn" id="s"]
 [ext_resource type="PackedScene" uid="uid://blcq1tpb5drkr" path="res://main_scene/shop.tscn" id="shop"]
+[ext_resource type="PackedScene" uid="uid://cepj7figwrqig" path="res://main_scene/tip_mouse.tscn" id="tip_mouse"]
+[ext_resource type="Texture2D" uid="uid://dg36eyx0ioag5" path="res://asset/background/tutorial.png" id="tutorial"]
 
 [sub_resource type="Resource" id="room0"]
 script = ExtResource("enc")
@@ -77,8 +80,8 @@ coins = 1
 script = ExtResource("enc")
 title = "火候练习"
 room_type = 2
-enemies = Array[PackedScene]([ExtResource("b"), ExtResource("m"), ExtResource("s")])
-positions = Array[Vector2]([Vector2(300, -200), Vector2(-330, 220), Vector2(540, 260)])
+enemies = Array[PackedScene]([ExtResource("b"), ExtResource("b"), ExtResource("s"), ExtResource("s"), ExtResource("s"), ExtResource("s"), ExtResource("s")])
+positions = Array[Vector2]([Vector2(-600, -520), Vector2(640, 500), Vector2(-790, 250), Vector2(-180, -760), Vector2(330, -140), Vector2(820, -700), Vector2(150, 760)])
 reward = 3
 coins = 1
 
@@ -169,6 +172,22 @@ catalog = Array[ExtResource("info")]([SubResource("item0"), SubResource("item1")
 [node name="Floor" type="Node2D" parent="." unique_id=497595547]
 z_index = -2
 
+[node name="Tutorial" type="Node2D" parent="Floor" unique_id=968602430]
+
+[node name="Move" type="Sprite2D" parent="Floor/Tutorial" unique_id=1793621871]
+position = Vector2(-378, -36)
+scale = Vector2(1.5, 1.5)
+texture = ExtResource("tutorial")
+region_enabled = true
+region_rect = Rect2(499, 302, 287, 372)
+
+[node name="Attack" type="Sprite2D" parent="Floor/Tutorial" unique_id=903551176]
+position = Vector2(378, -33.000004)
+scale = Vector2(1.3, 1.3)
+texture = ExtResource("tutorial")
+region_enabled = true
+region_rect = Rect2(1014, 302, 356, 424)
+
 [node name="Camera2D" type="Camera2D" parent="." unique_id=55237440]
 position = Vector2(0, 3)
 zoom = Vector2(0.65, 0.65)
@@ -178,7 +197,11 @@ y_sort_enabled = true
 
 [node name="Shop" parent="." unique_id=1652782509 instance=ExtResource("shop")]
 visible = false
-greeting = "欢迎光临！靠近商品，按 E 购买。"
+
+[node name="TipMouse" parent="." unique_id=785551926 instance=ExtResource("tip_mouse")]
+visible = false
+
+[node name="BossIntro" parent="." unique_id=1311855422 instance=ExtResource("boss_intro")]
 
 [node name="RunHUD" type="CanvasLayer" parent="." unique_id=643951386]
 process_mode = 3

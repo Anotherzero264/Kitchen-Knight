@@ -12,7 +12,7 @@ var pepper_fx_cooldown := 0.0
 
 @export var move_speed: float = 140.0
 @export var sprite_faces_left := false
-@export_range(1, 100, 1) var max_health: int = 3
+@export_range(1, 1000, 1) var max_health: int = 3
 ## 受击形变的最短触发间隔。连击仍逐次结算伤害和击退。
 @export_range(0.0, 1.0, 0.01, "suffix:s") var hurt_animation_interval := 0.29
 @export_group("Knockback")

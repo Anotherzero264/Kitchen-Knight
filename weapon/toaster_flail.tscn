@@ -10,8 +10,8 @@
 
 [sub_resource type="Resource" id="Hit"]
 script = ExtResource("5")
-damage = 4
 impact_visual = 2
+damage = 4
 knockback_speed = 600.0
 
 [sub_resource type="ShaderMaterial" id="Material_wire"]

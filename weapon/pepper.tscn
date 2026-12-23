@@ -27,7 +27,7 @@ shader_parameter/opacity = 1.0
 [node name="Pepper" type="Node2D" unique_id=57797719]
 z_index = 20
 script = ExtResource("1")
-slow_percent = 40.0
+slow_percent = 65.0
 damage_per_second = 1.0
 duration = 7.0
 settling_seconds = 2.0

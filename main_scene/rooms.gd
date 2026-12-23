@@ -9,6 +9,7 @@ const Machine = preload("res://enemy/gumball_machine.tscn")
 const Burger = preload("res://enemy/burger.tscn")
 const Encounter = preload("res://main_scene/encounter.gd")
 const WeaponInfo = preload("res://main_scene/weapon_info.gd")
+const TipMouse = preload("res://main_scene/tip_mouse.gd")
 const CHEESE = preload("res://asset/frame/cheese.png")
 const LOOT_SHADOW = preload("res://main_scene/ground_shadow.tscn")
 const BAG_NORMAL = preload("res://asset/background/bag_closed_normal.png")
@@ -96,6 +97,7 @@ const WALL_NAMES := {
 @onready var player: CharacterBody2D = $Player
 @onready var black: ColorRect = $Overlay/Black
 @onready var floor_art: Node2D = $Floor
+@onready var floor_tutorial: Node2D = $Floor/Tutorial
 @onready var normal_room: Node2D = $NormalRoom
 @onready var camera: Camera2D = $Camera2D
 @onready var camera_home := camera.position
@@ -124,7 +126,13 @@ var loot: Array[Dictionary] = []
 var bags: Array[Dictionary] = []
 var nearby: Dictionary = {}
 var visited: Array[int] = []
+var tip_mouse_room := -1
+var tip_mouse_landed := false
+var tip_mouse_used := false
+var boss_intro_played := false
 @onready var hud = $RunHUD
+@onready var tip_mouse: TipMouse = $TipMouse
+@onready var boss_intro = $BossIntro
 
 
 func _ready() -> void:
@@ -386,7 +394,7 @@ func _update_exits() -> void:
 		var open := connected and remaining == 0
 		var blocker: Node2D = door_blocks[direction]
 		blocker.visible = not has_door
-		if utensil_doors.has(direction) and (not is_instance_valid(utensil_doors[direction]) or utensil_doors[direction].get_parent() != normal_room or not has_door):
+		if utensil_doors.has(direction) and (not is_instance_valid(utensil_doors[direction]) or utensil_doors[direction].get_parent() != self or not has_door):
 			if is_instance_valid(utensil_doors[direction]):
 				utensil_doors[direction].hide()
 				utensil_doors[direction].queue_free()
@@ -396,12 +404,25 @@ func _update_exits() -> void:
 			door.name = "UtensilDoor_" + WALL_NAMES[direction]
 			door.position = door_centers[direction]
 			door.flight_direction = Vector2(direction).orthogonal()
+			door.door_direction = direction
 			# 新房间的门从打开状态插入，已连通的空房保持打开。
 			door.openness = 1.0
-			normal_room.add_child(door)
+			# 挂在 Rooms 节点下，和玩家/敌人一起按 Y 排序遮挡。
+			add_child(door)
 			utensil_doors[direction] = door
 		if has_door:
+			var target := neighbor(room, direction)
+			var aura_color := Color.TRANSPARENT
+
+			if not unlocked(target):
+				aura_color = Color("#a052ed")
+			elif target == last_room():
+				aura_color = Color("#ed4040")
+			elif target == shop_room():
+				aura_color = Color("#edbd40")
+
 			utensil_doors[direction].position = door_centers[direction]
+			utensil_doors[direction].set_aura(aura_color)
 			utensil_doors[direction].set_open(open)
 		var obstacle: StaticBody2D = blocker_projectile_bodies[direction]
 		obstacle.set_deferred("collision_layer", 0 if has_door else 4)
@@ -497,12 +518,22 @@ func _travel(direction: Vector2i) -> void:
 	get_tree().paused = true
 	var fade := create_tween().set_pause_mode(Tween.TWEEN_PAUSE_PROCESS)
 	fade.tween_property(black, "color:a", 1.0, fade_out)
-	fade.tween_callback(_enter.bind(direction))
+	fade.tween_callback(_enter_with_intro.bind(direction))
 	fade.tween_interval(blackout)
 	fade.tween_property(black, "color:a", 0.0, fade_in)
 	await fade.finished
+	if boss_intro.playing:
+		await boss_intro.finished
 	get_tree().paused = false
 	transitioning = false
+
+
+func _enter_with_intro(direction: Vector2i) -> void:
+	_enter(direction)
+	# 首次进入 Boss 房时在过场黑底期间启动参战闪屏，黑场淡出后直接露出演出。
+	if room == last_room() and not boss_intro_played:
+		boss_intro_played = true
+		boss_intro.play()
 
 
 func _exit_tree() -> void:
@@ -525,6 +556,8 @@ func _enter(direction: Vector2i, spawn_position := Vector2.ZERO) -> void:
 		room = neighbor(room,direction)
 	if room == last_room():
 		BackgroundMusic.play_boss_music()
+	elif room == shop_room():
+		BackgroundMusic.play_shop_music()
 	else:
 		BackgroundMusic.play_gameplay_music()
 	_select_shell()
@@ -540,9 +573,14 @@ func _enter(direction: Vector2i, spawn_position := Vector2.ZERO) -> void:
 	camera.force_update_scroll()
 	player.knockback_velocity = Vector2.ZERO
 	nearby = {}
+	floor_tutorial.visible = room == 0
 	$Shop.visible = room == shop_room()
 	if $Shop.visible:
 		$Shop.welcome(room not in visited)
+	tip_mouse.visible = tip_mouse_landed and tip_mouse_room == room
+	if tip_mouse.visible:
+		# 气泡只在老鼠第一次落地时出现，返回房间后不再重新弹出。
+		tip_mouse.reset_bubble()
 	if room not in visited:
 		visited.append(room)
 	for bag in bags:
@@ -684,7 +722,45 @@ func _open_bag(bag: Dictionary) -> void:
 		var angle := i * 2.39996 + randf_range(-0.25, 0.25)
 		var destination := toast_landing_point(source + Vector2.from_angle(angle) * randf_range(fountain_radius * 0.55, fountain_radius))
 		_drop(ids[i], source, destination, origin_room, i * 0.035)
+	if bag.weapon > 0 and not tip_mouse_used:
+		tip_mouse_used = true
+		var mouse_index := ids.size()
+		var mouse_angle := mouse_index * 2.39996 + randf_range(-0.25, 0.25)
+		var mouse_destination := _tip_mouse_landing_point(source + Vector2.from_angle(mouse_angle) * randf_range(fountain_radius * 0.55, fountain_radius))
+		_fountain_tip_mouse(source, mouse_destination, origin_room, mouse_index * 0.035)
 	_update_exits()
+
+
+func _fountain_tip_mouse(source: Vector2, destination: Vector2, origin_room: int, delay: float) -> void:
+	tip_mouse_room = origin_room
+	tip_mouse_landed = false
+	tip_mouse.position = source
+	tip_mouse.set_flight(0.0, 0.0, 1.0)
+	tip_mouse.reset_bubble()
+	tip_mouse.visible = false
+	var start := source
+	var tween := tip_mouse.create_tween()
+	tween.tween_interval(delay)
+	tween.tween_callback(func():
+		tip_mouse.visible = tip_mouse_room == room
+	)
+	tween.tween_method(func(t: float):
+		tip_mouse.position = start.lerp(destination, t)
+		var arc := 4.0 * t * (1.0 - t)
+		tip_mouse.set_flight(arc * fountain_height, sin(t * TAU) * 0.35, 1.0 - 0.55 * arc)
+	, 0.0, 1.0, fountain_seconds * randf_range(0.8, 1.2))
+	tween.tween_callback(func():
+		tip_mouse.set_flight(0.0, 0.0, 1.0)
+		tip_mouse_landed = true
+		if tip_mouse_room == room:
+			tip_mouse.begin_tip()
+	)
+
+
+func _tip_mouse_landing_point(point: Vector2) -> Vector2:
+	# 给老鼠头顶的对白框留出空间，避免跑出房间。
+	var limit := (half_size - Vector2(360, 340)).max(Vector2.ZERO)
+	return point.clamp(-limit, limit)
 
 
 func _drop(id: int, pos: Vector2, destination := Vector2.INF, origin_room := -1, delay := 0.0) -> void:
@@ -806,5 +882,3 @@ func jump(index: int) -> void:
 	remaining = 0
 	room = index
 	_enter(Vector2i.ZERO)
-
-

@@ -11,11 +11,7 @@ script = ExtResource("1")
 price_icon_size = 96.0
 price_offset = 122
 price_size = 48
-greeting = "欢迎光临！我这里有些...好..好东西"
-returning = "还有芝..芝士吗?"
-thanks = "芝..芝士好吃 ! YES ! YES !"
-healed = "红色难吃 ! 芝士好吃 !"
-toaster_thanks = "试试用你右边的老鼠"
+greeting = "我这里有些...好..好东西"
 frame_scale = 1.05
 
 [node name="Shopkeeper" type="Sprite2D" parent="." unique_id=1972917463]

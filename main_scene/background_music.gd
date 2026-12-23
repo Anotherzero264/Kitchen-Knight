@@ -6,6 +6,8 @@ extends AudioStreamPlayer
 @export var gameplay_music: AudioStream
 ## Boss 房的背景音乐，留空时沿用普通关卡音乐。
 @export var boss_music: AudioStream
+## 商店房的背景音乐，留空时沿用普通关卡音乐。
+@export var shop_music: AudioStream
 
 var transition_gain: float = 1.0:
 	set(value):
@@ -28,6 +30,13 @@ func play_gameplay_music() -> void:
 func play_boss_music() -> void:
 	if boss_music:
 		_play_track(boss_music)
+	else:
+		play_gameplay_music()
+
+
+func play_shop_music() -> void:
+	if shop_music:
+		_play_track(shop_music)
 	else:
 		play_gameplay_music()
 

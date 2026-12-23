@@ -3,6 +3,8 @@
 [ext_resource type="Script" uid="uid://d0so0yyjtantp" path="res://main_scene/background_music.gd" id="1_script"]
 [ext_resource type="AudioStream" uid="uid://kbjyxan6mvb1" path="res://bgm/kichiku_28.mp3" id="2_w5lsn"]
 [ext_resource type="AudioStream" uid="uid://bq3n8vpx5kn7h" path="res://bgm/kawaii_loop.wav" id="3_y6a6v"]
+[ext_resource type="AudioStream" uid="uid://0drbr7pqygei" path="res://bgm/monster_battle1_loop.wav" id="4_hmd2n"]
+[ext_resource type="AudioStream" uid="uid://bbdqqooed138" path="res://bgm/アリスソフト - はにわネクター.mp3" id="5_hmd2n"]
 
 [node name="BackgroundMusic" type="AudioStreamPlayer" unique_id=765931754]
 process_mode = 3
@@ -10,3 +12,5 @@ bus = &"Music"
 script = ExtResource("1_script")
 menu_music = ExtResource("2_w5lsn")
 gameplay_music = ExtResource("3_y6a6v")
+boss_music = ExtResource("4_hmd2n")
+shop_music = ExtResource("5_hmd2n")

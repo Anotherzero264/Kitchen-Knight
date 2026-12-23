@@ -44,12 +44,13 @@ func _get_chase_velocity() -> Vector2:
 		dash_armed = true
 
 	if not dash_velocity.is_zero_approx():
-		var current_velocity := dash_velocity
-		current_dash_velocity = current_velocity
+		# 减速同时作用于冲刺速度和减速度，让冲刺距离与速度同步下降。
+		var slow := _dash_slow_factor()
+		current_dash_velocity = dash_velocity * slow
 		dash_velocity = dash_velocity.move_toward(
-			Vector2.ZERO, dash_deceleration * get_physics_process_delta_time()
+			Vector2.ZERO, dash_deceleration * slow * get_physics_process_delta_time()
 		)
-		return current_velocity
+		return current_dash_velocity
 
 	var chase_velocity := super._get_chase_velocity()
 	if (
@@ -65,8 +66,12 @@ func _get_chase_velocity() -> Vector2:
 	var direction := global_position.direction_to(player.global_position)
 	var speed := move_speed * crawl_fast_multiplier
 	dash_velocity = direction * speed
-	current_dash_velocity = dash_velocity
-	return dash_velocity
+	current_dash_velocity = dash_velocity * _dash_slow_factor()
+	return current_dash_velocity
+
+
+func _dash_slow_factor() -> float:
+	return clampf(1.0 - weapon_status.slow_fraction, 0.05, 1.0)
 
 
 func recoil_after_hit(offset_to_target: Vector2) -> void:

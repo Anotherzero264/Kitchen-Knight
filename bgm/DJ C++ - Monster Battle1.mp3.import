@@ -1,0 +1,19 @@
+[remap]
+
+importer="mp3"
+type="AudioStreamMP3"
+uid="uid://8crx1n7cf28j"
+path="res://.godot/imported/DJ C++ - Monster Battle1.mp3-faf3bb55a6c821eb2740891ca44379bf.mp3str"
+
+[deps]
+
+source_file="res://bgm/DJ C++ - Monster Battle1.mp3"
+dest_files=["res://.godot/imported/DJ C++ - Monster Battle1.mp3-faf3bb55a6c821eb2740891ca44379bf.mp3str"]
+
+[params]
+
+loop=true
+loop_offset=0
+bpm=0
+beat_count=0
+bar_beats=4

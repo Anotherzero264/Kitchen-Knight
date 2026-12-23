@@ -27,11 +27,18 @@ const PREVIEW_PRICES := {7:10, 5:12, 6:8, -2:3}
 @export_range(20,48) var price_size := 34
 @export var price_color := Color("fff0ac")
 @export_group("Dialogue")
-@export var greeting := "欢迎光临！碰到商品即可购买。"
-@export var returning := "又见面啦，看看还缺点什么？"
-@export var thanks := "多谢惠顾，路上小心！"
-@export var healed := "吃饱了才有力气打架！"
-@export var toaster_thanks := "烤面包机归你啦！甩起来可得小心，面包弹出来记得捡。"
+@export var greeting := "欢迎光临！我这里有些...好..好东西"
+@export var returning := "还有芝..芝士吗?"
+@export var thanks := "芝..芝士好吃 ! YES ! YES !"
+@export var healed := "红色难吃 ! 芝士好吃 !"
+@export var toaster_thanks := "试试用你右边的老鼠"
+## 没有对话时气泡里常驻显示的提示。
+@export var browse := "慢慢挑！"
+@export var full_health := "生命已经满啦！"
+## 芝士不够时的提示，%d 会替换成还差的芝士数量。
+@export var not_enough_cheese := "还差 %d 块芝士。"
+@export var keep_money_for_gear := "先留够买装备的钱吧！"
+@export var need_all_sauces := "先集齐三种酱料吧！"
 @export var speech_offset := Vector2(0,-190)
 @export_range(0.5,10,0.1) var reply_seconds := 2.8
 @export_range(20,42) var font_size := 30
@@ -106,13 +113,13 @@ func _process(delta: float) -> void:
 
 func _reason(id: int) -> String:
 	if id == -2 and game.player.health >= game.player.max_health:
-		return "生命已经满啦！"
+		return full_health
 	if game.coins < game.price(id):
-		return "还差 %d 块芝士。" % (game.price(id) - game.coins)
+		return not_enough_cheese % (game.price(id) - game.coins)
 	if id == -2 and not game.can_buy(id):
-		return "先留够买装备的钱吧！"
+		return keep_money_for_gear
 	if id == 6 and not game.can_buy(id):
-		return "先集齐三种酱料吧！"
+		return need_all_sauces
 	return ""
 
 
@@ -239,7 +246,7 @@ func _draw_dialogue() -> void:
 		dialogue.draw_string(font,pos,label,HORIZONTAL_ALIGNMENT_LEFT,-1,price_size,price_color)
 	var speech := greeting
 	if game:
-		speech = reply if reply_left > 0 else "慢慢挑！"
+		speech = reply if reply_left > 0 else browse
 	$EditableDialogue/Text.text = speech
 	if selected == 0 or not game:
 		return
