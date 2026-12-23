@@ -152,3 +152,8 @@ res://main_scene/rooms.tscn
 res://main_scene/cheese_counter.gd
 res://combat/burn_flame.gd
 res://combat/mayonnaise_slow.gd
+res://combat/hit_particles.gd
+res://combat/mayonnaise_slow.gdshader
+res://main_scene/background_music.tscn
+res://main_scene/dialogue_frame.gd
+res://main_scene/editable_dialogue.tscn

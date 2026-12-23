@@ -27,10 +27,13 @@ shader_parameter/opacity = 1.0
 [node name="Pepper" type="Node2D" unique_id=57797719]
 z_index = 20
 script = ExtResource("1")
-slow_percent = 60.0
+slow_percent = 40.0
+damage_per_second = 1.0
+duration = 7.0
 settling_seconds = 2.0
 coarse_fall_seconds = 1.2
-fine_fall_seconds = 4.0
+fine_fall_seconds = 7.0
+radius = 310.0
 spread_seconds = 1.0
 smoke_material = SubResource("Smoke")
 shot_interval = 1.2

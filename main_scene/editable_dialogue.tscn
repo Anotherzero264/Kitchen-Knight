@@ -1,0 +1,104 @@
+[gd_scene format=3 uid="uid://jx8p1rxiqifs"]
+
+[ext_resource type="Texture2D" uid="uid://ibekhvh526jb" path="res://asset/frame/frame_left_top.png" id="0"]
+[ext_resource type="Texture2D" uid="uid://ck45os2b4tdxd" path="res://asset/frame/frame_top.png" id="1"]
+[ext_resource type="Texture2D" uid="uid://banhcigkg3rkj" path="res://asset/frame/frame_right_top.png" id="2"]
+[ext_resource type="Texture2D" uid="uid://bno6etxnm438u" path="res://asset/frame/frame_left.png" id="3"]
+[ext_resource type="Texture2D" uid="uid://dbhh34gu2t3ad" path="res://asset/frame/frame_fill.png" id="4"]
+[ext_resource type="Texture2D" uid="uid://c1bpfnhchc12n" path="res://asset/frame/frame_right.png" id="5"]
+[ext_resource type="Texture2D" uid="uid://bj3kynbkp4ldp" path="res://asset/frame/frame_left_bottom.png" id="6"]
+[ext_resource type="Texture2D" uid="uid://iodtfcpmpb5y" path="res://asset/frame/frame_bottom.png" id="7"]
+[ext_resource type="Texture2D" uid="uid://hjmftihetpfi" path="res://asset/frame/frame_right_bottom.png" id="8"]
+[ext_resource type="Texture2D" uid="uid://dyb6j6100je0d" path="res://asset/frame/frame_bubbletail.png" id="10_4wy5o"]
+
+[node name="EditableDialogue" type="Node2D" unique_id=1307591654]
+
+[node name="Node2D" type="Node2D" parent="." unique_id=407346710]
+scale = Vector2(0.8, 0.8)
+
+[node name="left_top" type="Sprite2D" parent="Node2D" unique_id=892998006]
+position = Vector2(-300, -130)
+scale = Vector2(1, 1.0344827)
+texture = ExtResource("0")
+centered = false
+region_enabled = true
+region_rect = Rect2(42, 42, 58, 58)
+
+[node name="top" type="Sprite2D" parent="Node2D" unique_id=1517637802]
+position = Vector2(-242, -130)
+scale = Vector2(4.84, 1.0344827)
+texture = ExtResource("1")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 42, 100, 58)
+
+[node name="right_top" type="Sprite2D" parent="Node2D" unique_id=668086472]
+position = Vector2(242, -130)
+texture = ExtResource("2")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 40, 64, 60)
+
+[node name="left" type="Sprite2D" parent="Node2D" unique_id=1313573438]
+position = Vector2(-300, -70)
+scale = Vector2(1, 1.4)
+texture = ExtResource("3")
+centered = false
+region_enabled = true
+region_rect = Rect2(42, 0, 58, 100)
+
+[node name="fill" type="Sprite2D" parent="Node2D" unique_id=950924518]
+position = Vector2(-242, -70)
+scale = Vector2(4.84, 1.4)
+texture = ExtResource("4")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 100)
+
+[node name="right" type="Sprite2D" parent="Node2D" unique_id=629844794]
+position = Vector2(242, -70)
+scale = Vector2(1, 1.4)
+texture = ExtResource("5")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 64, 100)
+
+[node name="left_bottom" type="Sprite2D" parent="Node2D" unique_id=1967138777]
+position = Vector2(-300, 70)
+scale = Vector2(1, 0.9230769)
+texture = ExtResource("6")
+centered = false
+region_enabled = true
+region_rect = Rect2(42, 0, 58, 65)
+
+[node name="bottom" type="Sprite2D" parent="Node2D" unique_id=662736603]
+position = Vector2(-243.42905, 67.162315)
+scale = Vector2(4.872365, 0.97102547)
+texture = ExtResource("7")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 100, 66)
+
+[node name="right_bottom" type="Sprite2D" parent="Node2D" unique_id=473586884]
+position = Vector2(242, 70)
+scale = Vector2(0.99845064, 0.9230769)
+texture = ExtResource("8")
+centered = false
+region_enabled = true
+region_rect = Rect2(0, 0, 65, 65)
+
+[node name="FrameBubbletail" type="Sprite2D" parent="." unique_id=759898532]
+position = Vector2(-13.561203, 89.01077)
+scale = Vector2(0.6900001, 1.0918014)
+texture = ExtResource("10_4wy5o")
+
+[node name="Text" type="Label" parent="." unique_id=915094102]
+offset_left = -240.0
+offset_top = -70.0
+offset_right = 240.0
+offset_bottom = 70.0
+theme_override_colors/font_color = Color(0.31, 0.14, 0.35, 1)
+theme_override_font_sizes/font_size = 40
+text = "欢迎光临！"
+horizontal_alignment = 1
+vertical_alignment = 1

@@ -1,26 +1,45 @@
-[gd_scene format=3]
+[gd_scene format=3 uid="uid://blcq1tpb5drkr"]
 
-[ext_resource type="Script" path="res://main_scene/shop.gd" id="1"]
-[ext_resource type="Texture2D" path="res://asset/character/major/rat.png" id="2"]
+[ext_resource type="Script" uid="uid://bkt8pil177n2l" path="res://main_scene/shop.gd" id="1"]
+[ext_resource type="Texture2D" uid="uid://cyv1uo704d1ct" path="res://asset/character/major/rat.png" id="2"]
+[ext_resource type="PackedScene" path="res://main_scene/ground_shadow.tscn" id="3_v8cra"]
+[ext_resource type="PackedScene" uid="uid://jx8p1rxiqifs" path="res://main_scene/editable_dialogue.tscn" id="4_eyrqy"]
 
-[node name="Shop" type="Node2D"]
+[node name="Shop" type="Node2D" unique_id=1705306300]
+position = Vector2(-1, 0)
 script = ExtResource("1")
+price_icon_size = 96.0
+price_offset = 122
+price_size = 48
+greeting = "欢迎光临！我这里有些...好..好东西"
+returning = "还有芝..芝士吗?"
+thanks = "芝..芝士好吃 ! YES ! YES !"
+healed = "红色难吃 ! 芝士好吃 !"
+toaster_thanks = "试试用你右边的老鼠"
+frame_scale = 1.05
 
-[node name="Shopkeeper" type="Sprite2D" parent="."]
+[node name="Shopkeeper" type="Sprite2D" parent="." unique_id=1972917463]
 position = Vector2(0, -235)
 texture = ExtResource("2")
 
-[node name="HeatedKnife" type="Marker2D" parent="."]
+[node name="GroundShadow" parent="Shopkeeper" unique_id=902163968 instance=ExtResource("3_v8cra")]
+position = Vector2(9.536743e-07, 66)
+scale = Vector2(1.015625, 0.34146014)
+
+[node name="HeatedKnife" type="Marker2D" parent="." unique_id=28266446]
 position = Vector2(-570, 40)
 
-[node name="Toaster" type="Marker2D" parent="."]
+[node name="Toaster" type="Marker2D" parent="." unique_id=354241160]
 position = Vector2(-190, 40)
 
-[node name="Gatling" type="Marker2D" parent="."]
+[node name="Gatling" type="Marker2D" parent="." unique_id=11828837]
 position = Vector2(190, 40)
 
-[node name="Heart" type="Marker2D" parent="."]
+[node name="Heart" type="Marker2D" parent="." unique_id=1269440312]
 position = Vector2(570, 40)
 
-[node name="Dialogue" type="Node2D" parent="."]
+[node name="Dialogue" type="Node2D" parent="." unique_id=2130496234]
 z_index = 15
+
+[node name="EditableDialogue" parent="." unique_id=1297230455 instance=ExtResource("4_eyrqy")]
+position = Vector2(3, -467)

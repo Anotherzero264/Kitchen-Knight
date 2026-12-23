@@ -1,4 +1,5 @@
 extends CanvasLayer
+const DialogueFrame = preload("res://main_scene/dialogue_frame.gd")
 
 @export_range(18, 48) var map_step := 34
 @export var panel_color := Color("392326ed")
@@ -29,8 +30,12 @@ func _ready() -> void:
 	center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	var panel := PanelContainer.new()
 	center.add_child(panel)
-	panel.add_theme_stylebox_override("panel", _style(panel_color, 32))
-	panel.add_child(box)
+	panel.add_theme_stylebox_override("panel", StyleBoxEmpty.new())
+	var padding := MarginContainer.new()
+	for side in ["left", "right", "top", "bottom"]:
+		padding.add_theme_constant_override("margin_" + side, 50)
+	panel.add_child(padding)
+	padding.add_child(box)
 	box.add_theme_constant_override("separation", 12)
 	backdrop.hide()
 	add_child(settings)
@@ -148,10 +153,20 @@ func _button(value: String, action: Callable, enabled := true) -> void:
 	btn.text = value
 	btn.disabled = not enabled
 	btn.custom_minimum_size = Vector2(390,button_height)
+	var frame := DialogueFrame.new()
+	frame.corner_size = 20.0
+	btn.add_child(frame)
+	frame.show_behind_parent = false
+	frame.z_index = -1
+	frame.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	btn.add_theme_font_size_override("font_size",button_font_size)
 	for state in ["normal","hover","pressed","disabled","focus"]:
-		var color: Color = {"normal":"885040","hover":"ad6040","pressed":"713933","disabled":"503839","focus":"00000000"}[state]
-		btn.add_theme_stylebox_override(state,_style(color,10))
+		btn.add_theme_stylebox_override(state, StyleBoxEmpty.new())
+	btn.mouse_entered.connect(func(): frame.modulate = Color(1.15, 1.08, 0.88))
+	btn.mouse_exited.connect(func(): frame.modulate = Color.WHITE)
+	btn.button_down.connect(func(): frame.modulate = Color(0.85, 0.78, 0.72))
+	btn.button_up.connect(func(): frame.modulate = Color.WHITE)
+	btn.add_theme_color_override("font_hover_color", Color.WHITE)
 	btn.mouse_entered.connect(GameAudio.play_sound.bind("按钮悬停", "", 60))
 	if value != "设置" and value != "继续游戏":
 		var sound := value if value in ["重新开始", "返回主菜单"] else "按钮确认"

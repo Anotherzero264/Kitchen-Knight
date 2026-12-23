@@ -1,5 +1,5 @@
-TextureRect
 Node2D
+TextureRect
 Node
 Marker2D
 CollisionShape2D

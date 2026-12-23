@@ -22,7 +22,7 @@
 [ext_resource type="Script" uid="uid://c32hj7iuecs78" path="res://main_scene/weapon_info.gd" id="info"]
 [ext_resource type="PackedScene" uid="uid://bl6lwbmxw8yl2" path="res://enemy/mint_slime.tscn" id="m"]
 [ext_resource type="PackedScene" uid="uid://v5dv1n168x07" path="res://enemy/slime.tscn" id="s"]
-[ext_resource type="PackedScene" path="res://main_scene/shop.tscn" id="shop"]
+[ext_resource type="PackedScene" uid="uid://blcq1tpb5drkr" path="res://main_scene/shop.tscn" id="shop"]
 
 [sub_resource type="Resource" id="room0"]
 script = ExtResource("enc")
@@ -217,7 +217,10 @@ layout_mode = 0
 offset_left = 80.0
 offset_right = 200.0
 offset_bottom = 70.0
-theme_override_colors/font_color = Color(0.18, 0.09228, 0.057600003, 1)
+theme_override_colors/font_color = Color(1, 1, 1, 1)
+theme_override_colors/font_outline_color = Color(0.8352941, 0.4117647, 0.14901961, 1)
+theme_override_constants/line_spacing = 3
+theme_override_constants/outline_size = 9
 theme_override_font_sizes/font_size = 42
 text = "0"
 vertical_alignment = 1

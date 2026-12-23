@@ -1,5 +1,6 @@
 @tool
 extends Node2D
+const DialogueFrame = preload("res://main_scene/dialogue_frame.gd")
 const CHEESE = preload("res://asset/frame/cheese.png")
 @export_range(16, 120, 1) var price_icon_size := 42.0
 
@@ -19,7 +20,7 @@ const PREVIEW := {
 }
 const PREVIEW_PRICES := {7:10, 5:12, 6:8, -2:3}
 @export_group("Goods")
-@export_range(60,220) var item_size := 150
+@export var gatling_bottle_spacing := 42.0
 @export_range(40,320) var interaction_radius := 175
 @export_range(20, 180, 1) var purchase_radius := 95.0
 @export_range(50,180) var price_offset := 112
@@ -30,6 +31,7 @@ const PREVIEW_PRICES := {7:10, 5:12, 6:8, -2:3}
 @export var returning := "又见面啦，看看还缺点什么？"
 @export var thanks := "多谢惠顾，路上小心！"
 @export var healed := "吃饱了才有力气打架！"
+@export var toaster_thanks := "烤面包机归你啦！甩起来可得小心，面包弹出来记得捡。"
 @export var speech_offset := Vector2(0,-190)
 @export_range(0.5,10,0.1) var reply_seconds := 2.8
 @export_range(20,42) var font_size := 30
@@ -147,10 +149,10 @@ func collect_touched_goods() -> void:
 			continue
 		game.buy(id)
 		selected = nearest()
-		_say(healed if id == -2 else thanks)
+		_say(healed if id == -2 else toaster_thanks if id == 5 else thanks)
 
 
-func _icon(id: int, center: Vector2, width: float) -> void:
+func _icon(id: int, center: Vector2) -> void:
 	var tex: Texture2D = HEART
 	if id != -2:
 		tex = game.catalog[id].icon if game else PREVIEW[id]
@@ -162,7 +164,7 @@ func _icon(id: int, center: Vector2, width: float) -> void:
 			img.decompress()
 		crops[tex] = Rect2(img.get_used_rect())
 	var region: Rect2 = crops[tex]
-	var extent := region.size * width / maxf(1, maxf(region.size.x,region.size.y))
+	var extent := region.size
 	draw_texture_rect_region(tex, Rect2(center - extent * 0.5,extent),region)
 
 
@@ -173,13 +175,12 @@ func _draw() -> void:
 		if game and id in game.player.inventory:
 			continue
 		var center: Vector2 = stands[id].position
-		var width := item_size * (1.1 if selected == id else 1.0)
 		if id == 6:
 			for bottle in [1,3,2]:
-				var offset := Vector2((bottle-2)*0.29,0.09 if bottle == 2 else -0.09)
-				_icon(bottle, center + width * offset, width * 0.82)
+				var offset := Vector2((bottle-2)*gatling_bottle_spacing, 12.0 if bottle == 2 else -12.0)
+				_icon(bottle, center + offset)
 		else:
-			_icon(id, center, width)
+			_icon(id, center)
 
 
 # All nine source tiles include transparent outer margins. Keep the corner
@@ -207,12 +208,13 @@ func _frame(center: Vector2, lines: Array[String], bubble := false) -> void:
 		var limit: Vector2 = game.HALF - middle * 0.5 - Vector2.ONE * corner * 0.6
 		center = center.clamp(-limit.max(Vector2.ZERO), limit.max(Vector2.ZERO))
 	var origin := (center - middle*0.5).round()
-	var xs := [origin.x-corner,origin.x,origin.x+middle.x]
-	var ys := [origin.y-corner,origin.y,origin.y+middle.y]
+	var xs := [origin.x-corner,origin.x,origin.x+middle.x,origin.x+middle.x+corner]
+	var ys := [origin.y-corner,origin.y,origin.y+middle.y,origin.y+middle.y+corner]
 	for y in 3:
 		for x in 3:
-			var extent := Vector2(middle.x if x == 1 else corner,middle.y if y == 1 else corner)
-			dialogue.draw_texture_rect(FRAME[y*3+x],Rect2(Vector2(xs[x],ys[y]),extent),false)
+			var extent := Vector2(xs[x+1]-xs[x], ys[y+1]-ys[y])
+			var index := y*3+x
+			dialogue.draw_texture_rect_region(FRAME[index],Rect2(Vector2(xs[x],ys[y]),extent),DialogueFrame.tile_region(index))
 	if bubble:
 		dialogue.draw_texture_rect(TAIL,Rect2(center.x-corner*0.5,ys[2],corner,corner),false)
 	for i in lines.size():
@@ -238,7 +240,7 @@ func _draw_dialogue() -> void:
 	var speech := greeting
 	if game:
 		speech = reply if reply_left > 0 else "慢慢挑！"
-	_frame(keeper.position + speech_offset, [speech], true)
+	$EditableDialogue/Text.text = speech
 	if selected == 0 or not game:
 		return
 	var title: String = "爱心" if selected == -2 else game.catalog[selected].title

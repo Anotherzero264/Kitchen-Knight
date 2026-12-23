@@ -4,6 +4,8 @@ extends AudioStreamPlayer
 @export var menu_music: AudioStream
 ## 游戏关卡的背景音乐。未设置时沿用菜单音乐。
 @export var gameplay_music: AudioStream
+## Boss 房的背景音乐，留空时沿用普通关卡音乐。
+@export var boss_music: AudioStream
 
 var transition_gain: float = 1.0:
 	set(value):
@@ -21,6 +23,13 @@ func play_menu_music() -> void:
 
 func play_gameplay_music() -> void:
 	_play_track(gameplay_music if gameplay_music else menu_music)
+
+
+func play_boss_music() -> void:
+	if boss_music:
+		_play_track(boss_music)
+	else:
+		play_gameplay_music()
 
 
 func _play_track(track: AudioStream) -> void:

@@ -1,6 +1,8 @@
 extends Node2D
 
 const Bullet = preload("res://combat/bullet.gd")
+const UtensilDoor = preload("res://main_scene/utensil_door.gd")
+var utensil_doors := {}
 const Slime = preload("res://enemy/slime.tscn")
 const Mint = preload("res://enemy/mint_slime.tscn")
 const Machine = preload("res://enemy/gumball_machine.tscn")
@@ -127,7 +129,6 @@ var visited: Array[int] = []
 
 func _ready() -> void:
 	BackgroundMusic.play_gameplay_music()
-	floor_art.draw.connect(_draw_floor)
 	player.died.connect(hud.finish.bind(false))
 	run_seed = map_seed if map_seed != 0 else randi()
 	add_child(loot_root)
@@ -380,14 +381,33 @@ func _setup_toaster_walls() -> void:
 
 func _update_exits() -> void:
 	for direction in DIRECTIONS:
+		var has_door := neighbor(room, direction) >= 0
 		var connected := _has_exit(direction)
+		var open := connected and remaining == 0
 		var blocker: Node2D = door_blocks[direction]
-		blocker.visible = not connected
+		blocker.visible = not has_door
+		if utensil_doors.has(direction) and (not is_instance_valid(utensil_doors[direction]) or utensil_doors[direction].get_parent() != normal_room or not has_door):
+			if is_instance_valid(utensil_doors[direction]):
+				utensil_doors[direction].hide()
+				utensil_doors[direction].queue_free()
+			utensil_doors.erase(direction)
+		if has_door and not utensil_doors.has(direction):
+			var door := UtensilDoor.new()
+			door.name = "UtensilDoor_" + WALL_NAMES[direction]
+			door.position = door_centers[direction]
+			door.flight_direction = Vector2(direction).orthogonal()
+			# 新房间的门从打开状态插入，已连通的空房保持打开。
+			door.openness = 1.0
+			normal_room.add_child(door)
+			utensil_doors[direction] = door
+		if has_door:
+			utensil_doors[direction].position = door_centers[direction]
+			utensil_doors[direction].set_open(open)
 		var obstacle: StaticBody2D = blocker_projectile_bodies[direction]
-		obstacle.set_deferred("collision_layer", 0 if connected else 4)
+		obstacle.set_deferred("collision_layer", 0 if has_door else 4)
 		var wall: CollisionShape2D = walls.get_node(WALL_NAMES[direction])
-		wall.set_deferred("disabled", connected and remaining == 0)
-		toaster_walls.get_node(WALL_NAMES[direction]).set_deferred("disabled", connected and remaining == 0)
+		wall.set_deferred("disabled", open)
+		toaster_walls.get_node(WALL_NAMES[direction]).set_deferred("disabled", open)
 	floor_art.queue_redraw()
 
 
@@ -503,6 +523,10 @@ func _enter(direction: Vector2i, spawn_position := Vector2.ZERO) -> void:
 			child.queue_free()
 	if direction != Vector2i.ZERO:
 		room = neighbor(room,direction)
+	if room == last_room():
+		BackgroundMusic.play_boss_music()
+	else:
+		BackgroundMusic.play_gameplay_music()
 	_select_shell()
 	if direction != Vector2i.ZERO:
 		var inset := horizontal_entry if direction.x != 0 else vertical_entry
@@ -784,16 +808,3 @@ func jump(index: int) -> void:
 	_enter(Vector2i.ZERO)
 
 
-func _draw_floor() -> void:
-	for direction in DIRECTIONS:
-		if not _has_exit(direction):
-			continue
-		var axis := Vector2(direction)
-		var center := door_centers[direction] - axis * 30.0
-		if remaining > 0:
-			floor_art.draw_line(center + Vector2(-28, -28), center + Vector2(28, 28), Color("a96863"), 8, true)
-			floor_art.draw_line(center + Vector2(-28, 28), center + Vector2(28, -28), Color("a96863"), 8, true)
-		else:
-			var tip := center + axis * 32.0
-			for offset in [-50, 50]:
-				floor_art.draw_line(tip, tip - axis * 52.0 + axis.orthogonal() * offset, Color("81594b"), 12, true)
